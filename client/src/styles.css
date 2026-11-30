@@ -172,7 +172,7 @@ svg:not([width]) { width: 16px; height: 16px; flex: none; }
 .row.dim .title b { color: var(--muted); }
 .row.done .title b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
 .row .edit { width: 100%; border: 0; outline: none; background: var(--panel); border-radius: 5px; padding: 1px 6px; margin: -1px -6px; box-shadow: 0 0 0 2px var(--skysoft); font-weight: 500; }
-.flag { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
+.flag { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-right: 7px; vertical-align: 2px; }
 .check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--sky); position: relative; background: transparent; padding: 0; flex: none; }
 .check:hover { background: var(--skysoft); }
 .row.dim .check { border-style: dashed; border-color: var(--faint); }
@@ -232,7 +232,13 @@ svg:not([width]) { width: 16px; height: 16px; flex: none; }
 .field select:focus, .field input:focus, .field textarea:focus { outline: none; border-color: var(--sky); }
 .datefield { display: flex; gap: 6px; }
 .datefield input { height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; font-variant-numeric: tabular-nums; }
-.datefield input[type="date"] { flex: 1.4; }
+.datefield input[type="text"] { flex: 1.6; }
+/* The calendar button opens the browser's date picker from a hidden date input under it. */
+.datefield .cal { position: relative; display: flex; }
+.datefield .cal button { display: grid; place-items: center; width: var(--field-h); height: var(--field-h); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--muted); }
+.datefield .cal button:hover { color: var(--ink); background: var(--hover); }
+.datefield .cal svg { width: 15px; height: 15px; }
+.datefield .cal input[type="date"] { position: absolute; inset: auto 0 0 auto; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .datefield input[type="time"] { flex: 1; }
 .datefield .clear { border: 0; background: transparent; color: var(--faint); width: 26px; border-radius: 6px; }
 .datefield .clear:hover { color: var(--ink); background: var(--hover); }
@@ -240,6 +246,7 @@ svg:not([width]) { width: 16px; height: 16px; flex: none; }
 .datehint.od { color: var(--due-over); font-weight: 600; }
 .datehint.today { color: var(--due-today); font-weight: 600; }
 .datehint.soon { color: var(--due-soon); font-weight: 600; }
+.datehint.err { color: var(--due-over); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: var(--field-h); padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--radius); }
 .chips:focus-within { border-color: var(--sky); }

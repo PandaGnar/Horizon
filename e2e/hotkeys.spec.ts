@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addAction, blurFields, nav, newProject, outline, row, signUp } from "./helpers.ts";
+import { WEDNESDAY, addAction, blurFields, nav, newProject, outline, row, signUp } from "./helpers.ts";
 
 test("1–5 switch between Inbox, Forecast, Flagged, Review and Repeating", async ({ page }) => {
   await signUp(page);
@@ -56,7 +56,8 @@ test("N with an action selected adds a new one right after it, at the same level
   await expect(row(page, "Window seat")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("n");
   await page.keyboard.type("Aisle as backup");
-  await page.keyboard.press("Enter");                     // Enter opens another new one below, as when editing
+  await page.keyboard.press("Enter");                     // saves it
+  await page.keyboard.press("Enter");                     // again: opens another new one below, as when editing
   await page.keyboard.press("Escape");                    // ...which is dropped when left empty
   await expect(outline(page)).toHaveText([/Book flights/, /Window seat/, /Aisle as backup/, /Pack/]);
   await expect(row(page, "Aisle as backup")).toHaveAttribute("aria-level", "2");
@@ -154,4 +155,77 @@ test("D and R go to the due date and the repeat in the details; Esc returns to t
   await expect(details.getByRole("switch", { name: "Flagged" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("f");
   await expect(details.getByRole("switch", { name: "Flagged" })).toHaveAttribute("aria-checked", "false");
+});
+
+test("Enter saves a title and stops there; Enter again adds the next action below, ready to type", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Fix the tap");
+  await addAction(page, "Paint the wall");
+  await blurFields(page);
+  await row(page, "Fix the tap").click();
+  await page.keyboard.press("Enter");                     // edit
+  await page.keyboard.press("End");
+  await page.keyboard.type(" in the kitchen");
+  await page.keyboard.press("Enter");                     // save: no new row yet
+  await expect(page.locator("input.edit")).toHaveCount(0);
+  await expect(outline(page)).toHaveText([/^Fix the tap in the kitchen/, /^Paint the wall/]);
+  await expect(row(page, "Fix the tap in the kitchen")).toHaveAttribute("aria-selected", "true");
+
+  await page.keyboard.press("Enter");                     // again: a new action right below
+  await expect(page.locator("input.edit")).toBeFocused();
+  await page.keyboard.type("Buy a washer");
+  await page.keyboard.press("Enter");
+  await expect(outline(page)).toHaveText([/^Fix the tap in the kitchen/, /^Buy a washer/, /^Paint the wall/]);
+
+  // Anything in between, and Enter goes back to editing the title.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("input.edit")).toHaveValue("Buy a washer");
+  await page.keyboard.press("Escape");
+  await expect(outline(page)).toHaveCount(3);
+});
+
+test("a flagged action shows its flag to the left of its title", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Call the bank");
+  await blurFields(page);
+  await row(page, "Call the bank").click();
+  await page.keyboard.press("f");
+  const flag = row(page, "Call the bank").locator(".flag");
+  await expect(flag).toBeVisible();
+  // Where the words start: the title's text, not its box (which holds the flag too).
+  const words = await row(page, "Call the bank").locator(".title b").evaluate(b => {
+    const r = document.createRange();
+    r.selectNodeContents([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE)!);
+    return r.getBoundingClientRect().left;
+  });
+  const f = (await flag.boundingBox())!;
+  expect(f.x + f.width).toBeLessThanOrEqual(words + 1);   // before the words, not after them
+});
+
+test("D, then today or tomorrow and Enter, sets the due date, at 5 PM unless it already has a time", async ({ page }) => {
+  await page.clock.setFixedTime(WEDNESDAY);               // Nov 4 2026
+  await signUp(page);
+  await addAction(page, "Call the bank");
+  await blurFields(page);
+  const details = page.getByRole("complementary", { name: "Details" });
+  await row(page, "Call the bank").click();
+
+  await page.keyboard.press("d");
+  await page.keyboard.type("tomorrow");
+  await page.keyboard.press("Enter");
+  await expect(details.getByLabel("Due date")).toHaveValue("Thu, Nov 5, 2026");
+  await expect(details.getByLabel("Due time")).toHaveValue("17:00");
+  await expect(row(page, "Call the bank")).toContainText("due tomorrow");
+
+  // A time that's already set stays when the date changes.
+  await details.getByLabel("Due time").fill("09:30");
+  await page.keyboard.press("Escape");
+  await row(page, "Call the bank").click();
+  await page.keyboard.press("d");
+  await page.keyboard.type("today");
+  await page.keyboard.press("Enter");
+  await expect(details.getByLabel("Due date")).toHaveValue("Wed, Nov 4, 2026");
+  await expect(details.getByLabel("Due time")).toHaveValue("09:30");
 });

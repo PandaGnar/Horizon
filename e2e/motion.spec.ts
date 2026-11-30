@@ -186,7 +186,9 @@ test("N adds a row that eases open under the selected one; so does Enter for the
   expect(await opens()).toHaveLength(1);
   expect((await opens())[0]).toMatch(/"height":"0px".*"opacity":0/);   // the new row opens from nothing
   await page.keyboard.type("Buy a washer");
-  await page.keyboard.press("Enter");                                  // saves it, and adds the next one the same way
+  await page.keyboard.press("Enter");                                  // saves it
+  await expect(page.locator("input.edit")).toHaveCount(0);
+  await page.keyboard.press("Enter");                                  // again: adds the next one the same way
   await expect(page.locator("input.edit")).toBeFocused();
   expect(await opens()).toHaveLength(2);
   await page.keyboard.press("Escape");
@@ -201,6 +203,35 @@ test("N adds a row that eases open under the selected one; so does Enter for the
   await page.keyboard.press("1");
   await expect(page.getByRole("row", { name: /Sweep up/ })).toBeVisible();
   expect(await opens()).toHaveLength(2);
+});
+
+test("un-checking an action eases its row shorter as the done date goes", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Water the plants");
+  const row = page.getByRole("row", { name: /Water the plants/ });
+  const box = page.getByRole("checkbox", { name: "Complete Water the plants" });
+  await box.click();
+  await expect(row.locator(".meta")).toContainText("done");
+  await expect.poll(() => row.evaluate(e => e.getAnimations({ subtree: true }).length)).toBe(0);  // fully open
+  const tall = await row.evaluate(e => e.getBoundingClientRect().height);
+  await page.evaluate(() => {
+    const w = window as unknown as { __shrinks: number[][] };
+    w.__shrinks = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
+      if (this.getAttribute("role") === "row" && Array.isArray(frames)) w.__shrinks.push(frames.map(f => parseFloat(String(f.height))));
+      return animate.call(this, frames, opts);
+    };
+  });
+  await box.click();
+  await expect(row.locator(".meta")).toHaveCount(0);
+  const shrinks = await page.evaluate(() => (window as unknown as { __shrinks: number[][] }).__shrinks);
+  expect(shrinks).toHaveLength(1);
+  const [from, to] = shrinks[0];
+  expect(Math.abs(from - tall)).toBeLessThanOrEqual(1);   // from the row's height with the done line
+  expect(to).toBeLessThan(from);                          // down to its one-line height
+  await expect.poll(() => row.evaluate(e => e.getAnimations().length)).toBe(0);
+  expect(await row.evaluate(e => e.getBoundingClientRect().height)).toBeCloseTo(to, 0);
 });
 
 test("a text box that grows with its text eases to its new height", async ({ page }) => {

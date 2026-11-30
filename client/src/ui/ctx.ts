@@ -47,6 +47,8 @@ export interface AppApi {
   editing: string | null;
   setEditing: (id: string | null) => void;
   fresh: Set<string>;           // rows created empty by Enter-to-add, removed again if left empty
+  /** The action whose title Enter just saved: Enter again, straight after, adds the next action below it. */
+  addNext: { id: string | null };
   keep: Set<string>;            // actions completed during this visit
   complete: (id: string) => void;
   /** Starts a Claude chat that tries to handle the action, and saves its link on the action. */

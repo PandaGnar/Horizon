@@ -106,11 +106,17 @@ export function TaskRowView({ id, depth, showProject }: { id: string; depth: num
     wasDone.current = !!i?.done;
   }, [i?.done]);
   const isSel = selected === id;
-  // A line appearing under the title (checking off adds "done …") eases open, so the row grows instead of jumping.
+  // A line appearing under the title (checking off adds "done …") eases open, so the row grows instead of jumping;
+  // one going away (un-checking) eases the row shorter again.
   const hadMeta = useRef<boolean | null>(null);
+  const metaHeight = useRef(0);
   useLayoutEffect(() => {
-    const line = rowRef.current?.querySelector<HTMLElement>(":scope > .title > .meta");
-    if (line && hadMeta.current === false) growIn(line);
+    const row = rowRef.current;
+    const line = row?.querySelector<HTMLElement>(":scope > .title > .meta");
+    if (line && hadMeta.current === false) metaHeight.current = growIn(line);
+    else if (row && !line && hadMeta.current && metaHeight.current) shrinkBy(row, metaHeight.current);
+    // Measured only while it's still: mid-animation it isn't its full height yet.
+    else if (line && !line.getAnimations().length) metaHeight.current = lineHeight(line);
     hadMeta.current = !!line;
   });
   // A row just added in place (N, or Enter to add the next) eases open, so the rows below slide down instead of jumping.
@@ -165,7 +171,7 @@ export function TaskRowView({ id, depth, showProject }: { id: string; depth: num
       <span className="title" role="gridcell">
         {editing === id
           ? <TitleEditor id={id} initial={d.title} />
-          : <b className={d.title ? "" : "untitled"}>{d.title || "Untitled action"}{d.flagged && <span className="flag" title="Flagged" />}
+          : <b className={d.title ? "" : "untitled"}>{d.flagged && <span className="flag" title="Flagged" />}{d.title || "Untitled action"}
             {i.repeat && !i.done && <span className="repeats" title={describeRepeat(i.repeat)} aria-label={`Repeats: ${describeRepeat(i.repeat)}`}><Icon.repeat /></span>}</b>}
         {meta.length > 0 && <span className="meta">{join(meta)}</span>}
         {persp.kind === "repeating" && i.repeat && <RepeatHistory rule={i.repeat} today={model.today} />}
@@ -208,13 +214,8 @@ function TitleEditor({ id, initial }: { id: string; initial: string }) {
       return;
     }
     done.current = true;
-    if (how === "enter" && title && isOutline(app.persp)) {
-      const next = addTask(store, model, { title: "" }, id);
-      fresh.add(next);
-      app.select(next);
-      app.setEditing(next);
-      return;
-    }
+    // Enter saves and stops; Enter again, straight after, adds the next action below (App's keys).
+    if (how === "enter" && title && isOutline(app.persp)) app.addNext.id = id;
     app.setEditing(null);
   }
 
@@ -249,7 +250,7 @@ export function ProjectRowView({ id, review }: { id: string; review?: boolean })
     <div className={`row cols project ${selected === id ? "sel" : ""} ${d.status !== "active" ? "dim" : ""}`} role="row" aria-level={1}
       aria-selected={selected === id} onClick={() => app.select(id)} onDoubleClick={() => app.go({ kind: "project", id })}>
       <span className="lead" role="gridcell"><span className="pdot"><span className={`dot ${d.status}`} /></span></span>
-      <span className="title" role="gridcell"><b>{d.name || "Untitled project"}{d.flagged && <span className="flag" />}</b><span className="meta">{meta}</span></span>
+      <span className="title" role="gridcell"><b>{d.flagged && <span className="flag" title="Flagged" />}{d.name || "Untitled project"}</b><span className="meta">{meta}</span></span>
       {review
         ? <span style={{ justifySelf: "end" }}><button className="act" onClick={e => { e.stopPropagation(); markReviewed(store, id, model.today); app.toast(`Marked “${d.name}” reviewed`); }}>Mark reviewed</button></span>
         : <Rail defer={d.defer} due={d.due} dueState={null} blocked={d.status !== "active"} />}
@@ -300,9 +301,23 @@ function openRow(row: HTMLElement | null) {
   anim.finished.then(() => row.scrollIntoView({ block: "nearest" }), () => {});
 }
 
-function growIn(el: HTMLElement | null | undefined) {
-  if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+/** Eases a row down to its new height from `by` pixels taller (the line under its title that just went). */
+function shrinkBy(row: HTMLElement, by: number) {
+  if (typeof row.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const to = row.getBoundingClientRect().height;
+  row.animate([{ height: `${to + by}px`, overflow: "hidden" }, { height: `${to}px`, overflow: "hidden" }],
+    { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" });
+}
+
+/** How much taller a line under the title makes its row: its height and the gap above it. */
+const lineHeight = (el: HTMLElement) => el.getBoundingClientRect().height + (parseFloat(getComputedStyle(el).marginTop) || 0);
+
+/** Eases a line under the title open from nothing; returns its full height (lineHeight), measured before it starts. */
+function growIn(el: HTMLElement): number {
+  const full = lineHeight(el);
+  if (typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return full;
   const h = el.getBoundingClientRect().height;
   el.animate([{ height: "0px", marginTop: "0px", opacity: 0 }, { height: `${h}px`, marginTop: getComputedStyle(el).marginTop, opacity: 1 }],
     { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  return full;
 }

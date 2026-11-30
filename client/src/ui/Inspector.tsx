@@ -5,7 +5,7 @@ import { addTag, advanceRepeat, linkProject, moveProjectToFolder, moveToProject,
 import { GoalOptions } from "./GoalsView.tsx";
 import { describeRepeat } from "../recur.ts";
 import { remainingWithTag } from "../views.ts";
-import { datePart, dayDiff, fmtDay, fmtShort, fmtWhen, fromDateStr, timePart, todayStr } from "../dates.ts";
+import { datePart, dayDiff, fmtDay, fmtShort, fmtWhen, fromDateStr, parseDateText, timePart, todayStr } from "../dates.ts";
 import type { FolderData, ProjectData, ProjectStatus, Repeat, RepeatRule, RepeatUnit, TagData, TaskData } from "../types.ts";
 
 /** Text input that keeps its own draft while focused, so store round-trips never move the caret. */
@@ -32,18 +32,55 @@ function DateField({ id, label, value, onChange, defaultTime, kind }: {
   const date = value ? datePart(value) : "";
   const time = value ? timePart(value) ?? "" : "";
   const set = (d: string, t: string) => onChange(d ? (t ? `${d}T${t}` : d) : null);
+  // A new due date is at 5 PM (local) unless it already has a time; a defer date has no time unless one is set.
+  const setDate = (d: string) => set(d, time || (kind === "due" ? "17:00" : ""));
+  // Typed text (anything quick entry takes, or "+1 day", "Nov 13"), set on Enter or on leaving the field.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const rel = (d: string) => {
+    const n = dayDiff(model.today, d);
+    return n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n} days` : `${-n} days ago`;
+  };
+  const commit = () => {
+    const text = draft?.trim();
+    setDraft(null);
+    if (draft === null || cancelled.current) { cancelled.current = false; return; }
+    if (!text) { setError(null); if (value) onChange(null); return; }
+    const d = parseDateText(text, model.today);
+    if (!d) { setError(`“${text}” isn't a date. Try tom, fri, +1 day, 12/6 or Nov 13.`); return; }
+    setError(null);
+    if (d !== date) setDate(d);
+  };
+  const typed = draft?.trim() ? parseDateText(draft, model.today) : null;
   let hint: ReactNode = null;
-  if (value) {
+  if (error) hint = <div className="datehint err" role="alert">{error}</div>;
+  else if (typed) hint = <div className="datehint">{fmtFull(typed).replace(/, \d{4}$/, "")} ({rel(typed)})</div>;
+  else if (value && draft === null) {
     const n = dayDiff(model.today, date);
     const cls = kind !== "due" ? "" : n < 0 ? "od" : n === 0 ? "today" : n <= 3 ? "soon" : "";
-    const rel = n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n} days` : `${-n} days ago`;
-    hint = <div className={`datehint ${cls}`}>{rel}</div>;
+    hint = <div className={`datehint ${cls}`}>{rel(date)}</div>;
   }
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="datefield">
-        <input id={id} type="date" value={date} onChange={e => set(e.target.value, time)} aria-label={`${label} date`} />
+        <input id={id} type="text" value={draft ?? (date ? fmtFull(date) : "")} aria-label={`${label} date`}
+          placeholder="tom, fri, +1 day, 12/6" autoComplete="off" spellCheck={false}
+          onFocus={e => e.target.select()}
+          onChange={e => { setDraft(e.target.value); setError(null); }}
+          onKeyDown={e => {
+            if (e.key === "Enter") { e.preventDefault(); commit(); }
+            // Esc puts back what was there (the app then takes the focus back to the list).
+            else if (e.key === "Escape") { cancelled.current = draft !== null; setDraft(null); setError(null); }
+          }}
+          onBlur={commit} />
+        <span className="cal">
+          <button type="button" aria-label={`${label} calendar`} title="Pick from a calendar"
+            onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}><Icon.forecast /></button>
+          <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={date} onChange={e => setDate(e.target.value)} />
+        </span>
         <input type="time" value={time} onChange={e => set(date || todayStr(), e.target.value)} aria-label={`${label} time`} placeholder={defaultTime} />
         {value && <button className="clear" onClick={() => onChange(null)} aria-label={`Clear ${label.toLowerCase()}`} title="Clear">×</button>}
       </div>
@@ -51,6 +88,10 @@ function DateField({ id, label, value, onChange, defaultTime, kind }: {
     </div>
   );
 }
+
+/** "Thu, Nov 5, 2026": the date as it reads in a date field. */
+const fmtFull = (d: string) =>
+  fromDateStr(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -374,7 +415,7 @@ function Help() {
   const keys: [string, string][] = [
     ["N", "New action (after the selected one)"], ["P", "New project (with an action selected: move it to a project)"], ["G", "New goal"], ["1–6", "Inbox, Forecast, Flagged, Review, Repeating, Goals"], ["↑ ↓ or J K", "Move selection"],
     ["← or H", "Collapse group / go to parent"], ["→ or L", "Expand group / go to first action in it"], ["⇧← ⇧→", "Collapse / expand all"],
-    ["Space", "Complete"], ["Enter or E", "Edit title"], ["Tab / ⇧Tab", "Indent / outdent"],
+    ["Space", "Complete"], ["Enter or E", "Edit title (Enter saves; Enter again: next action)"], ["Tab / ⇧Tab", "Indent / outdent"],
     [`${altLabel} ↑ ↓ or ${altLabel} J K`, "Move up / down within its group (on a goal's page, the goal)"],
     ["T", "Add or remove tags"], ["D", "Set the due date"], ["R", "Set the repeat"], ["F", "Flag"],
     ["Delete", "Delete (undoable)"], ["Esc", "Deselect (in a details field: back to the list)"],

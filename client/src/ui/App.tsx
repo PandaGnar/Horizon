@@ -136,6 +136,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [rejectedOpen, setRejectedOpen] = useState(false);
   const fresh = useRef(new Set<string>()).current;
+  const addNext = useRef<{ id: string | null }>({ id: null }).current;
   const entryRef = useRef<HTMLInputElement>(null);
   const collapsed = useMemo(() => new Set(collapsedList), [collapsedList]);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -184,7 +185,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
   }, [toastState]);
 
   const api: AppApi = {
-    store, model, persp, filter, setFilter, selected, editing, fresh, keep, collapsed,
+    store, model, persp, filter, setFilter, selected, editing, fresh, addNext, keep, collapsed,
     // After any pending selection, as with a double-click: the first click's selection lands, then editing starts.
     setEditing: id => { settle(); setEditing(id); },
     go: p => {
@@ -206,6 +207,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
       // the page rather than the row, which would swallow the second half of a double-click. The details panel
       // slides its new content in by itself (Inspector).
       settle();
+      if (id !== addNext.id) addNext.id = null;
       setSelected(id);
       if (id && opts?.open !== false && window.matchMedia("(max-width: 900px)").matches) setInspOpen(true); },
     complete: id => {
@@ -289,6 +291,9 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
       }
       const sel = a.selected;
       const isTask = !!sel && a.model.tasks.has(sel);
+      // Enter straight after Enter saved this action's title adds the next one; any other key ends that.
+      const addsNext = e.key === "Enter" && isTask && a.addNext.id === sel && isOutline(a.persp);
+      a.addNext.id = null;
       const list = selectableRef.current;
       const step = (d: number) => {
         const i = sel ? list.indexOf(sel) : -1;
@@ -370,7 +375,13 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
           if (isTask) field("#insp-repeat", a.model.info.get(sel!)?.done ? "A completed action doesn't repeat" : "An action with actions inside doesn't repeat");
           break;
         case "Enter": case "F2": case "e": case "E":
-          if (isTask) { e.preventDefault(); a.setEditing(sel); }
+          if (addsNext) {
+            e.preventDefault();
+            const id = addTask(a.store, a.model, { title: "" }, sel);
+            a.fresh.add(id);
+            a.select(id, { open: false });
+            a.setEditing(id);
+          } else if (isTask) { e.preventDefault(); a.setEditing(sel); }
           else if (sel && a.model.projects.has(sel)) { e.preventDefault(); a.go({ kind: "project", id: sel }); }
           else if (sel && a.model.goals.has(sel)) { e.preventDefault(); a.go({ kind: "goal", id: sel }); }
           break;

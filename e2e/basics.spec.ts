@@ -45,13 +45,14 @@ test("keyboard outlining: Enter adds the next action, Tab nests it, Space comple
   await blurFields(page); // quick entry selects what it adds
 
   await page.keyboard.press("Enter");                     // edit "Plan the trip"
-  await page.keyboard.press("Enter");                     // keep it, start a new action below
+  await page.keyboard.press("Enter");                     // keep it
+  await page.keyboard.press("Enter");                     // again: start a new action below
   await page.keyboard.type("Book flights");
   await page.keyboard.press("Tab");                       // nest under "Plan the trip"
   await page.keyboard.press("Enter");
-  await page.keyboard.type("Book a hotel");
   await page.keyboard.press("Enter");
-  await page.keyboard.press("Escape");                    // the empty row it started is discarded
+  await page.keyboard.type("Book a hotel");
+  await page.keyboard.press("Enter");                     // saved, and nothing new started
 
   await expect(outline(page)).toHaveText([/^Plan the trip/, /^Book flights/, /^Book a hotel/]);
   await expect(row(page, "Plan the trip")).toHaveAttribute("aria-level", "1");
@@ -105,6 +106,7 @@ test("Forecast lists what's due on each day, and dates set in the inspector show
   await addAction(page, "Pay rent !today");
   await addAction(page, "Renew the license"); // selected, so the inspector shows it
   await page.getByLabel("Due date").fill("2026-11-06");
+  await page.getByLabel("Due date").press("Enter");
   await expect(row(page, "Renew the license")).toContainText("due Fri");
 
   await nav(page, /^Forecast/).click();
@@ -160,4 +162,35 @@ test("on a phone, navigation lives in a drawer", async ({ page }) => {
   await nav(page, /^Flagged/).click();
   await expect(page.getByRole("heading", { name: "Flagged" })).toBeVisible();
   await expect(sidebar).not.toBeInViewport();
+});
+
+test("dates can be typed into the due and defer fields: +1 day, fri, Nov 13", async ({ page }) => {
+  await page.clock.setFixedTime(WEDNESDAY);               // Nov 4 2026
+  await signUp(page);
+  await addAction(page, "Renew the license");
+  const details = page.getByRole("complementary", { name: "Details" });
+  const due = details.getByLabel("Due date");
+  await due.click();
+  await due.fill("+1 day");
+  await expect(details.getByText("Thu, Nov 5")).toBeVisible();       // what it will be, before it's set
+  await due.press("Enter");
+  await expect(row(page, "Renew the license")).toContainText("due tomorrow");
+  await expect(due).toHaveValue("Thu, Nov 5, 2026");
+
+  // Something that isn't a date says so and changes nothing.
+  await due.fill("soonish");
+  await due.press("Enter");
+  await expect(details.getByText(/isn't a date/)).toBeVisible();
+  await expect(row(page, "Renew the license")).toContainText("due tomorrow");
+
+  // Leaving the field sets it too; the defer field takes the same words.
+  const defer = details.getByLabel("Defer until date");
+  await defer.fill("Nov 13");
+  await defer.blur();
+  await expect(defer).toHaveValue("Fri, Nov 13, 2026");
+
+  // Emptying the field clears the date.
+  await due.fill("");
+  await due.press("Enter");
+  await expect(row(page, "Renew the license")).not.toContainText("due");
 });
