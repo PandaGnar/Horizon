@@ -373,8 +373,10 @@ function Help() {
   const keys: [string, string][] = [
     ["N", "New action (after the selected one)"], ["P", "New project (with an action selected: move it to a project)"], ["G", "New goal"], ["1–6", "Inbox, Forecast, Flagged, Review, Repeating, Goals"], ["↑ ↓ or J K", "Move selection"],
     ["← or H", "Collapse group / go to parent"], ["→ or L", "Expand group / go to first action in it"], ["⇧← ⇧→", "Collapse / expand all"],
-    ["Space", "Complete"], ["Enter", "Edit title"], ["Tab / ⇧Tab", "Indent / outdent"],
-    [`${altLabel} ↑ ↓ or ${altLabel} J K`, "Move up / down within its group (on a goal's page, the goal)"], ["F", "Flag"], ["Delete", "Delete (undoable)"], ["Esc", "Deselect"],
+    ["Space", "Complete"], ["Enter or E", "Edit title"], ["Tab / ⇧Tab", "Indent / outdent"],
+    [`${altLabel} ↑ ↓ or ${altLabel} J K`, "Move up / down within its group (on a goal's page, the goal)"],
+    ["T", "Add or remove tags"], ["D", "Set the due date"], ["R", "Set the repeat"], ["F", "Flag"],
+    ["Delete", "Delete (undoable)"], ["Esc", "Deselect (in a details field: back to the list)"],
   ];
   return (
     <div className="help">
