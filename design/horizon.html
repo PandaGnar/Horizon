@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon refinement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Onest:wght@400;500;600;700&family=Albert+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    --canvas: #F3F5F8; --panel: #FFFFFF; --ink: #14213D; --muted: #5A6478; --faint: #8A93A6;
+    --line: #DCE1E9; --hover: #EBEFF5; --selected: #E4EBF6;
+    --sky: #3D5A80; --skysoft: #C9D6E8; --amber: #D9822B; --rose: #C23B55; --green: #2F7D6D;
+    --weekend: rgba(20, 33, 61, .035); --todayband: rgba(194, 59, 85, .07);
+    --font: "Schibsted Grotesk";
+    /* density: default */
+    --fs: 14px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 17px; --fs-xl: 22px;
+    --row-py: 7px; --rail-w: 196px; --side-w: 216px; --insp-w: 288px; --field-h: 32px;
+    --radius: 8px; --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  [data-density="compact"] { --fs: 13px; --fs-sm: 11.5px; --fs-md: 12.5px; --fs-lg: 16px; --fs-xl: 20px; --row-py: 4px; --rail-w: 168px; --side-w: 200px; --insp-w: 264px; --field-h: 28px; }
+  [data-density="comfortable"] { --fs: 15px; --fs-sm: 12.5px; --fs-md: 14px; --fs-lg: 18px; --fs-xl: 24px; --row-py: 10px; --rail-w: 224px; --side-w: 232px; --insp-w: 304px; --field-h: 36px; }
+  [data-theme="dark"] {
+    --canvas: #0E1628; --panel: #141E34; --ink: #E4E9F2; --muted: #9AA6BC; --faint: #6E7A92;
+    --line: #253150; --hover: #1B2742; --selected: #213256;
+    --sky: #86A8D6; --skysoft: #2E4366; --amber: #EFA155; --rose: #E86F86; --green: #52B59E;
+    --weekend: rgba(228, 233, 242, .035); --todayband: rgba(232, 111, 134, .1);
+  }
+
+  /* palette: Teal — harbor water, ochre and brick for urgency */
+  [data-palette="teal"] {
+    --canvas: #E6F2F2; --panel: #FBFEFE; --line: #C9E0E0; --hover: #DCEEEE; --selected: #CBE9EA;
+    --ink: #0F2C30; --muted: #4C6B6E; --faint: #7F9C9E;
+    --sky: #0B7A84; --skysoft: #B5E0E3; --amber: #C98A1B; --rose: #B8452F; --green: #3D7A4F;
+    --weekend: rgba(11, 122, 132, .05); --todayband: rgba(184, 69, 47, .07);
+  }
+  [data-palette="teal"][data-theme="dark"] {
+    --canvas: #082226; --panel: #0D2C31; --ink: #E0F1F1; --muted: #8FB3B5; --faint: #648A8C;
+    --line: #17454A; --hover: #12393E; --selected: #135258;
+    --sky: #43C2CC; --skysoft: #165157; --amber: #E3A93F; --rose: #E27A5F; --green: #6DBA86;
+    --weekend: rgba(67, 194, 204, .05); --todayband: rgba(226, 122, 95, .1);
+  }
+  [data-palette="teal"] .side a.on { background: var(--sky); color: #fff; }
+  [data-palette="teal"] .side a.on svg, [data-palette="teal"] .side a.on .n { color: rgba(255, 255, 255, .75); }
+  [data-palette="teal"][data-theme="dark"] .side a.on { background: var(--sky); color: #04252A; }
+  [data-palette="teal"][data-theme="dark"] .side a.on svg, [data-palette="teal"][data-theme="dark"] .side a.on .n { color: rgba(4, 37, 42, .7); }
+  [data-palette="teal"] .head .kind { color: var(--sky); border-color: var(--skysoft); background: color-mix(in srgb, var(--skysoft) 35%, transparent); }
+  /* palette: Cobalt — neutral graphite, one saturated blue */
+  [data-palette="cobalt"] {
+    --canvas: #F4F5F7; --line: #DFE2E8; --hover: #ECEEF2; --selected: #E3E9FA;
+    --ink: #22252B; --muted: #5D626C; --faint: #8D929B;
+    --sky: #2F5BD3; --skysoft: #D3DDF7; --amber: #D98E04; --rose: #D0414B; --green: #2E8A57;
+    --weekend: rgba(34, 37, 43, .035); --todayband: rgba(208, 65, 75, .07);
+  }
+  [data-palette="cobalt"][data-theme="dark"] {
+    --canvas: #16171B; --panel: #1D1F24; --ink: #E8E9EC; --muted: #A0A4AD; --faint: #6F737C;
+    --line: #2C2F36; --hover: #25282E; --selected: #26314F;
+    --sky: #7B9BF0; --skysoft: #2A3760; --amber: #F2AE3A; --rose: #EE6F78; --green: #5CC08A;
+    --weekend: rgba(232, 233, 236, .03); --todayband: rgba(238, 111, 120, .1);
+  }
+  /* palette: Dusk — the sky after sunset, plum ink with a copper accent */
+  [data-palette="dusk"] {
+    --canvas: #F6F4F8; --line: #E3DEEA; --hover: #EEEAF3; --selected: #E8E1F3;
+    --ink: #2A1F3D; --muted: #685E78; --faint: #978EA5;
+    --sky: #5B4A8B; --skysoft: #DCD5EC; --amber: #C77D2E; --rose: #C2405A; --green: #3C8B6E;
+    --weekend: rgba(42, 31, 61, .035); --todayband: rgba(194, 64, 90, .07);
+  }
+  [data-palette="dusk"][data-theme="dark"] {
+    --canvas: #17121F; --panel: #1E1828; --ink: #ECE7F3; --muted: #A89EB8; --faint: #7A708A;
+    --line: #2F2740; --hover: #261F33; --selected: #33294A;
+    --sky: #A898DA; --skysoft: #3A3158; --amber: #E8A25A; --rose: #EC7590; --green: #63BE9C;
+    --weekend: rgba(236, 231, 243, .03); --todayband: rgba(236, 117, 144, .1);
+  }
+  .seg button .sw { display: inline-flex; margin-right: 6px; vertical-align: -1px; }
+  .seg button .sw i { width: 9px; height: 9px; border-radius: 50%; margin-right: -2px; box-shadow: 0 0 0 1.5px var(--panel); }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--fs)/1.45 var(--font), system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: background-color .2s var(--ease); }
+  button, input { font: inherit; color: inherit; }
+
+  /* ---------- control bar (page chrome, not part of the app) ---------- */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); font: 13px/1.4 system-ui, sans-serif; }
+  .controls .grp { display: flex; align-items: center; gap: 8px; }
+  .controls .grp > span { color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; gap: 2px; background: var(--canvas); }
+  .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 5px; cursor: pointer; color: var(--muted); }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+  .seg button:focus-visible { outline: 2px solid var(--sky); outline-offset: 1px; }
+  .fontnote { color: var(--muted); }
+
+  /* ---------- app shell ---------- */
+  .app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) var(--insp-w); min-height: calc(100vh - 54px); }
+  .side { padding: 14px 10px; border-right: 1px solid var(--line); }
+  .side .group + .group { margin-top: 16px; }
+  .side .gtitle { padding: 2px 10px 4px; font-size: var(--fs-sm); color: var(--faint); font-weight: 500; }
+  .side a { display: flex; align-items: center; gap: 9px; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; font-size: var(--fs-md); }
+  .side a svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+  .side a .n { margin-left: auto; color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .side a .n.hot { color: var(--rose); font-weight: 600; }
+  .side a:hover { background: var(--hover); }
+  .side a.on { background: var(--ink); color: var(--panel); }
+  .side a.on svg, .side a.on .n { color: var(--skysoft); }
+  [data-theme="dark"] .side a.on { background: var(--selected); color: var(--ink); }
+  [data-theme="dark"] .side a.on svg, [data-theme="dark"] .side a.on .n { color: var(--muted); }
+  .side a:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin: 0 4px; }
+
+  .main { background: var(--panel); min-width: 0; padding: 20px 24px 40px; }
+  .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.018em; line-height: 1.2; }
+  .head .kind { font-size: var(--fs-sm); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
+  .sub { margin: 4px 0 16px; color: var(--muted); font-size: var(--fs-md); }
+  .entry { display: flex; align-items: center; gap: 10px; height: calc(var(--field-h) + 6px); padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); color: var(--faint); margin-bottom: 14px; }
+  .entry input { border: 0; background: transparent; outline: none; flex: 1; min-width: 0; }
+  .entry input::placeholder { color: var(--faint); }
+  .entry kbd { font: 500 var(--fs-sm)/1 var(--font); color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; background: var(--panel); }
+  .entry:focus-within { border-color: var(--sky); background: var(--panel); }
+
+  /* list with the shared track columns */
+  .list { position: relative; --pad: 8px; }
+  .cols { display: grid; grid-template-columns: 22px minmax(0, 1fr) var(--rail-w); gap: 12px; padding: 0 var(--pad); }
+  .bands { position: absolute; top: 0; bottom: 0; right: var(--pad); width: var(--rail-w); pointer-events: none; display: grid; grid-template-columns: repeat(14, 1fr); }
+  .bands i.we { background: var(--weekend); }
+  .bands i.today { background: var(--todayband); }
+  .days { position: relative; display: grid; grid-template-columns: repeat(14, 1fr); font-size: 11px; color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; padding-bottom: 4px; }
+  .days span.today { color: var(--rose); font-weight: 700; }
+  .weeks { display: grid; grid-template-columns: repeat(14, 1fr); font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+  ul.outline { list-style: none; margin: 0; padding: 0; position: relative; }
+  ul.outline ul { list-style: none; margin: 0; padding: 0; }
+  .row { align-items: center; padding-top: var(--row-py); padding-bottom: var(--row-py); border-radius: var(--radius); position: relative; transition: background-color .12s var(--ease); }
+  .row:hover { background: var(--hover); }
+  .row.sel { background: var(--selected); }
+  .row .title { min-width: 0; }
+  .row .title b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { display: block; font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta .od { color: var(--rose); font-weight: 600; }
+  .row .meta .soon { color: var(--amber); font-weight: 600; }
+  .nested .row .title { padding-left: 22px; }
+  .nested .row .check { margin-left: 22px; }
+  .nested .row { grid-template-columns: 44px minmax(0, 1fr) var(--rail-w); }
+  .nested .row .check { margin-left: 22px; }
+  .nested .row .title { padding-left: 0; }
+  .grouprow .title b { font-weight: 650; }
+  .grouprow .meta { color: var(--faint); }
+  .flag { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
+  .check { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--sky); position: relative; cursor: pointer; background: transparent; padding: 0; }
+  .check:hover { background: var(--skysoft); }
+  .check:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .blocked .check, .deferred .check { border-style: dashed; border-color: var(--faint); }
+  .done .check { background: var(--green); border-color: var(--green); }
+  .done .check::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .done .title b, .blocked .title b, .deferred .title b { color: var(--muted); }
+  .groupicon { width: 16px; height: 16px; color: var(--muted); }
+
+  .rail { position: relative; height: 16px; }
+  .rail .track { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); border-radius: 1px; }
+  .rail .seg { position: absolute; top: 4px; height: 8px; border-radius: 4px; background: var(--skysoft); }
+  .rail .seg.avail { background: var(--sky); }
+  .rail .open { position: absolute; top: 7px; height: 2px; right: 0; background: linear-gradient(90deg, var(--sky), transparent); border-radius: 1px; }
+  .rail .due { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 0 2px var(--panel); transform: translateX(-6px); }
+  .rail .due.soon { background: var(--amber); }
+  .rail .due.od { background: var(--rose); }
+  .row:hover .rail .due, .row.sel .rail .due { box-shadow: 0 0 0 2px var(--hover); }
+  .row.sel .rail .due { box-shadow: 0 0 0 2px var(--selected); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; padding: 10px var(--pad) 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; }
+  .lg-def { width: 18px; height: 8px; border-radius: 4px; background: var(--skysoft); }
+  .lg-av { width: 18px; height: 8px; border-radius: 4px; background: var(--sky); }
+  .lg-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* inspector */
+  .insp { padding: 20px 18px; border-left: 1px solid var(--line); }
+  .insp h2 { margin: 0 0 4px; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+  .insp .where { color: var(--muted); font-size: var(--fs-md); margin-bottom: 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: var(--fs-sm); color: var(--muted); margin-bottom: 4px; }
+  .field .val { display: flex; align-items: center; gap: 6px; min-height: var(--field-h); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+  .field .val .rel { margin-left: auto; color: var(--rose); font-size: var(--fs-sm); font-weight: 600; }
+  .field .val .rel.muted { color: var(--faint); font-weight: 400; }
+  .field .val.note { display: block; padding: 8px 10px; min-height: 84px; line-height: 1.5; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chip { font-size: var(--fs-sm); padding: 1px 8px; border-radius: 6px; background: var(--canvas); border: 1px solid var(--line); }
+  .toggle { width: 30px; height: 18px; border-radius: 9px; background: var(--amber); position: relative; margin-left: auto; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); }
+
+  @media (max-width: 1060px) {
+    .app { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+    .insp { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); background: var(--panel); }
+  }
+  @media (max-width: 680px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .main { padding: 16px 12px 32px; }
+    .list { --rail-w: 112px !important; }
+    .cols { gap: 8px; }
+    .days span:nth-child(even) { visibility: hidden; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="controls" role="toolbar" aria-label="Design options">
+  <div class="grp"><span>Font</span><div class="seg" data-ctl="font"></div></div>
+  <div class="grp"><span>Color</span><div class="seg" data-ctl="palette"></div></div>
+  <div class="grp"><span>Size</span><div class="seg" data-ctl="density"></div></div>
+  <div class="grp"><span>Theme</span><div class="seg" data-ctl="theme"></div></div>
+  <span class="fontnote" id="fontnote"></span>
+</div>
+
+<div class="app">
+  <nav class="side" aria-label="Perspectives">
+    <div class="group">
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 9.5h3l1 2h4l1-2h3"/><path d="M3.5 3.5h9L14 9.5v3h-12v-3z" stroke-linejoin="round"/></svg>Inbox<span class="n">3</span></a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Forecast<span class="n hot">2</span></a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 14V2.5M3.5 2.5h8l-1.5 3 1.5 3h-8" stroke-linejoin="round"/></svg>Flagged<span class="n">2</span></a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12 1.5v3h-3"/></svg>Review<span class="n">4</span></a>
+    </div>
+    <div class="group">
+      <div class="gtitle">Home</div>
+      <a href="#" class="on"><span class="dot" style="background:var(--amber)"></span>Kitchen renovation<span class="n">7</span></a>
+      <a href="#"><span class="dot" style="background:var(--green)"></span>Garden<span class="n">2</span></a>
+    </div>
+    <div class="group">
+      <div class="gtitle">Admin</div>
+      <a href="#"><span class="dot" style="background:var(--sky)"></span>Renew passport<span class="n">3</span></a>
+      <a href="#"><span class="dot" style="background:var(--sky)"></span>2026 taxes<span class="n">7</span></a>
+    </div>
+    <div class="group">
+      <div class="gtitle">Tags</div>
+      <a href="#"><span class="dot" style="background:var(--faint)"></span>phone<span class="n">4</span></a>
+      <a href="#"><span class="dot" style="background:var(--faint)"></span>errands<span class="n">6</span></a>
+      <a href="#"><span class="dot" style="background:var(--faint)"></span>waiting<span class="n">3</span></a>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="head"><h1>Kitchen renovation</h1><span class="kind">Parallel</span></div>
+    <p class="sub">Home · next review Sat, Nov 7</p>
+    <label class="entry"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3v10M3 8h10"/></svg><input placeholder="Add an action to Kitchen renovation" aria-label="New action"><kbd>N</kbd></label>
+    <div class="list" id="list"></div>
+  </main>
+
+  <aside class="insp" aria-label="Inspector">
+    <h2>Call Dana about the cabinet quote</h2>
+    <div class="where">Kitchen renovation</div>
+    <div class="field"><label>Tags</label><div class="val"><span class="chip">phone</span><span class="chip">home</span></div></div>
+    <div class="pair">
+      <div class="field"><label>Defer until</label><div class="val" style="color:var(--faint)">None</div></div>
+      <div class="field"><label>Due</label><div class="val">Today 5:00 PM</div></div>
+    </div>
+    <div class="field"><label>Flagged</label><div class="val">Flagged<span class="toggle" aria-hidden="true"></span></div></div>
+    <div class="field"><label>Repeat</label><div class="val" style="color:var(--faint)">Never</div></div>
+    <div class="field"><label>Note</label><div class="val note">Ask about lead time on the shaker doors and whether the quote includes install.</div></div>
+  </aside>
+</div>
+
+<script>
+const TODAY = new Date(2026, 10, 2); // Mon, Nov 2 2026
+const DAYS = 14;
+const day = i => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + i);
+const fmtDay = i => i === 0 ? "today" : i === 1 ? "tomorrow" : i === -1 ? "yesterday"
+  : i > 1 && i < 7 ? day(i).toLocaleDateString("en-US", { weekday: "short" })
+  : day(i).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+const tasks = [
+  { t: "Email the contractor the floor plan", tags: ["computer"], due: -1 },
+  { t: "Call Dana about the cabinet quote", tags: ["phone"], due: 0, flagged: true, sel: true },
+  { t: "Pick up tile samples", tags: ["errands"], defer: 5, cls: "deferred" },
+  { t: "Measure the window wall", tags: ["home"] },
+  { t: "Appliances", group: true, meta: "Sequential · 1 of 2 available", kids: [
+    { t: "Compare dishwasher models", tags: ["computer"], due: 3, flagged: true },
+    { t: "Order the dishwasher", tags: ["computer"], due: 11, cls: "blocked" },
+  ]},
+  { t: "Building permit from the city", tags: ["waiting"], defer: 2, due: 9, cls: "deferred" },
+  { t: "Choose the paint color", tags: ["home"], cls: "done", doneOn: "Oct 30" },
+];
+
+const x = d => ((Math.max(0, Math.min(DAYS - 1, d)) + .5) / DAYS * 100).toFixed(3) + "%";
+const dueCls = d => d <= 0 ? "od" : d <= 3 ? "soon" : "";
+
+function rail(t) {
+  if (t.group || t.cls === "done") return `<div class="rail"></div>`;
+  const start = t.defer ?? 0;
+  let s = `<div class="rail" aria-hidden="true"><div class="track"></div>`;
+  if (t.defer) s += `<div class="seg" style="left:0;width:${x(t.defer)}"></div>`;
+  if (t.due != null) {
+    if (t.due > start && t.cls !== "blocked") s += `<div class="seg avail" style="left:${x(start)};width:calc(${x(t.due)} - ${x(start)})"></div>`;
+    s += `<div class="due ${dueCls(t.due)}" style="left:${x(t.due)}"></div>`;
+  } else if (t.cls !== "blocked") {
+    s += `<div class="open" style="left:${x(start)}"></div>`;
+  }
+  return s + `</div>`;
+}
+
+function meta(t) {
+  if (t.group) return t.meta;
+  const bits = [t.tags.join(", ")];
+  if (t.cls === "done") bits.push(`done ${t.doneOn}`);
+  if (t.cls === "blocked") bits.push("after Compare dishwasher models");
+  if (t.defer) bits.push(`from ${fmtDay(t.defer)}`);
+  if (t.due != null) {
+    const c = dueCls(t.due);
+    const label = t.due < 0 ? `overdue since ${fmtDay(t.due)}` : `due ${fmtDay(t.due)}`;
+    bits.push(c ? `<span class="${c}">${label}</span>` : label);
+  }
+  return bits.join(" · ");
+}
+
+function row(t) {
+  const cls = ["row", "cols", t.cls, t.sel && "sel", t.group && "grouprow"].filter(Boolean).join(" ");
+  const lead = t.group
+    ? `<svg class="groupicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>`
+    : `<button class="check" role="checkbox" aria-checked="${t.cls === "done"}" aria-label="Complete ${t.t}"></button>`;
+  let html = `<li><div class="${cls}">${lead}<span class="title"><b>${t.t}${t.flagged ? `<span class="flag" title="Flagged"></span>` : ""}</b><span class="meta">${meta(t)}</span></span>${rail(t)}</div>`;
+  if (t.kids) html += `<ul class="nested">${t.kids.map(row).join("")}</ul>`;
+  return html + `</li>`;
+}
+
+const letters = Array.from({ length: DAYS }, (_, i) => {
+  const d = day(i);
+  return `<span class="${i === 0 ? "today" : ""}" title="${d.toDateString()}">${i === 0 ? d.getDate() : "SMTWTFS"[d.getDay()]}</span>`;
+}).join("");
+const bands = Array.from({ length: DAYS }, (_, i) => {
+  const wd = day(i).getDay();
+  return `<i class="${i === 0 ? "today" : wd === 0 || wd === 6 ? "we" : ""}"></i>`;
+}).join("");
+
+document.getElementById("list").innerHTML = `
+  <div class="bands" aria-hidden="true">${bands}</div>
+  <div class="cols" aria-hidden="true"><span></span><span></span><div class="weeks"><span style="grid-column:1/8">Nov 2</span><span style="grid-column:8/15">Nov 9</span></div></div>
+  <div class="cols" aria-hidden="true"><span></span><span></span><div class="days">${letters}</div></div>
+  <ul class="outline">${tasks.map(row).join("")}</ul>`;
+document.getElementById("list").insertAdjacentHTML("afterend", `
+  <div class="legend">
+    <span><i class="lg-def"></i>Deferred</span>
+    <span><i class="lg-av"></i>Available</span>
+    <span><i class="lg-dot" style="background:var(--rose)"></i>Overdue or due today</span>
+    <span><i class="lg-dot" style="background:var(--amber)"></i>Due within 3 days</span>
+    <span><i class="lg-dot" style="background:var(--sky)"></i>Due later</span>
+  </div>`);
+
+// ---------- controls ----------
+const fonts = {
+  "Schibsted Grotesk": "Sturdy, slightly condensed; strong numerals",
+  "Instrument Sans": "Narrow and crisp; fits long titles",
+  "Hanken Grotesk": "Quiet and neutral; recedes behind content",
+  "Onest": "Rounder and friendlier; larger x-height",
+  "Albert Sans": "Geometric but warm; open, even rhythm",
+  "Bricolage Grotesque": "Most character; quirky at size, calm in rows",
+};
+const palettes = {
+  navy: { label: "Navy", sw: ["#14213D", "#3D5A80", "#D9822B"] },
+  teal: { label: "Teal", sw: ["#0F2C30", "#0B7A84", "#C98A1B"] },
+  cobalt: { label: "Cobalt", sw: ["#22252B", "#2F5BD3", "#D98E04"] },
+  dusk: { label: "Dusk", sw: ["#2A1F3D", "#5B4A8B", "#C77D2E"] },
+};
+const options = {
+  font: Object.keys(fonts),
+  palette: Object.keys(palettes),
+  density: ["compact", "default", "comfortable"],
+  theme: ["light", "dark"],
+};
+const state = { font: "Schibsted Grotesk", palette: "navy", density: "default", theme: "light" };
+try { Object.assign(state, JSON.parse(localStorage.getItem("horizon-opts") || "{}")); } catch {}
+
+function apply() {
+  document.documentElement.style.setProperty("--font", `"${state.font}"`);
+  document.documentElement.dataset.palette = state.palette;
+  document.documentElement.dataset.density = state.density;
+  document.documentElement.dataset.theme = state.theme;
+  document.getElementById("fontnote").textContent = fonts[state.font];
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", state[b.dataset.k] === b.dataset.v));
+  try { localStorage.setItem("horizon-opts", JSON.stringify(state)); } catch {}
+}
+document.querySelectorAll("[data-ctl]").forEach(seg => {
+  const k = seg.dataset.ctl;
+  const label = v => k === "font" ? v.split(" ")[0]
+    : k === "palette" ? `<span class="sw" aria-hidden="true">${palettes[v].sw.map(c => `<i style="background:${c}"></i>`).join("")}</span>${palettes[v].label}`
+    : v[0].toUpperCase() + v.slice(1);
+  seg.innerHTML = options[k].map(v => `<button type="button" data-k="${k}" data-v="${v}">${label(v)}</button>`).join("");
+});
+document.querySelector(".controls").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]");
+  if (!b) return;
+  state[b.dataset.k] = b.dataset.v;
+  apply();
+});
+apply();
+</script>
+</body>
+</html>

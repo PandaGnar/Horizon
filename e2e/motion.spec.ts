@@ -1,0 +1,154 @@
+import { test, expect, type Page } from "@playwright/test";
+import { WEDNESDAY, addAction, nav, newProject, signUp } from "./helpers.ts";
+
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(WEDNESDAY); });
+
+/** Records each view transition: which parts were named, and which pseudo-elements animated. */
+async function watchTransitions(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __vt: { parts: string; anims: string[] }[] };
+    w.__vt = [];
+    const doc = document as Document & { startViewTransition: (cb: () => void) => { ready: Promise<void> } };
+    const orig = doc.startViewTransition.bind(document);
+    doc.startViewTransition = cb => {
+      const parts = document.documentElement.dataset.vt ?? "";
+      const t = orig(cb);
+      t.ready.then(() => w.__vt.push({
+        parts,
+        anims: document.getAnimations().map(a => (a.effect as KeyframeEffect | null)?.pseudoElement ?? "").filter(Boolean).sort(),
+      }), () => w.__vt.push({ parts, anims: ["skipped"] }));
+      return t;
+    };
+  });
+}
+const transitions = (page: Page) => page.evaluate(() => (window as unknown as { __vt: unknown[] }).__vt);
+
+test("changing screens crossfades the content and slides the details panel; selecting slides it in without blocking clicks", async ({ page }) => {
+  await signUp(page);
+  await newProject(page, "Kitchen");
+  await addAction(page, "Fix the tap");
+  await addAction(page, "Paint the wall");
+  await watchTransitions(page);
+
+  // A new screen: the content crossfades, and the details panel (the project's, then help) slides.
+  await nav(page, /^Inbox/).click();
+  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await expect.poll(() => transitions(page)).toEqual([{ parts: "main insp", anims: expect.arrayContaining(["::view-transition-new(main)", "::view-transition-old(main)", "::view-transition-new(insp)", "::view-transition-old(insp)"]) }]);
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.vt ?? null)).toBeNull();
+
+  // Clicking an action slides only the details panel to it.
+  await nav(page, /^Kitchen/).click();
+  await expect(page.getByRole("main").getByLabel("Project name")).toHaveValue("Kitchen");
+  await page.evaluate(() => {
+    const w = window as unknown as { __vt: unknown[]; __slides: number };
+    w.__vt = [];
+    w.__slides = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<typeof animate>) {
+      if (this.closest(".insp")) w.__slides++;
+      return animate.apply(this, args);
+    };
+  });
+  await page.getByRole("row", { name: /Fix the tap/ }).click();
+  await expect(page.getByRole("complementary", { name: "Details" }).getByRole("textbox").first()).toHaveValue("Fix the tap");
+  // The new content slides in by itself; no view transition, which would swallow the rest of a double-click.
+  expect(await transitions(page)).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __slides: number }).__slides)).toBeGreaterThan(0);
+
+  // A double-click edits straight away, transition or not.
+  await page.getByRole("row", { name: /Paint the wall/ }).dblclick();
+  await expect(page.locator("input.edit")).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  // Arrow keys move the selection straight away.
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("complementary", { name: "Details" }).getByRole("textbox").first()).toHaveValue("Paint the wall");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("complementary", { name: "Details" }).getByRole("textbox").first()).toHaveValue("Fix the tap");
+  expect(await transitions(page)).toEqual([]);
+});
+
+test("a screen change still happens when the browser can't run the transition", async ({ page }) => {
+  await signUp(page);
+  await page.keyboard.press("6");
+  await expect(page.getByRole("heading", { name: "Goals" })).toBeVisible();
+  // A transition whose picture is never taken, like a window that isn't drawing.
+  await page.evaluate(() => {
+    (document as unknown as { startViewTransition: unknown }).startViewTransition = () =>
+      ({ finished: new Promise(() => {}), ready: new Promise(() => {}), skipTransition() {} });
+  });
+  await nav(page, /^Inbox/).click();
+  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+});
+
+test("checking an action off pops its circle; the add bar eases its focus ring in and out", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Water the plants");
+  await page.evaluate(() => {
+    const w = window as unknown as { __pops: string[] };
+    w.__pops = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
+      if (this.classList.contains("check")) w.__pops.push(typeof opts === "object" && opts.pseudoElement ? opts.pseudoElement : "circle");
+      return animate.call(this, frames, opts);
+    };
+  });
+  await page.getByRole("checkbox", { name: "Complete Water the plants" }).click();
+  await expect(page.getByRole("checkbox", { name: "Complete Water the plants" })).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => (window as unknown as { __pops: string[] }).__pops)).toEqual(["circle", "::after"]);
+  // Unchecking doesn't pop.
+  await page.getByRole("checkbox", { name: "Complete Water the plants" }).click();
+  await expect(page.getByRole("checkbox", { name: "Complete Water the plants" })).toHaveAttribute("aria-checked", "false");
+  expect(await page.evaluate(() => (window as unknown as { __pops: string[] }).__pops)).toHaveLength(2);
+
+  const entry = page.locator(".entry");
+  const style = () => entry.evaluate(e => ({ ring: getComputedStyle(e).boxShadow, dur: getComputedStyle(e).transitionDuration }));
+  await page.getByLabel("New action").focus();
+  await expect.poll(async () => (await style()).ring).not.toBe("none");
+  expect((await style()).dur).toContain("0.18s");
+  await page.getByLabel("New action").blur();
+  await expect.poll(async () => (await style()).ring).toBe("none");
+  expect((await style()).dur).toContain("0.3s");
+});
+
+test("the filter switch's highlight slides to the pick; Recent shows what was checked off this week", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Call the bank");
+  await addAction(page, "Book the dentist");
+  await page.getByRole("checkbox", { name: "Complete Call the bank" }).click();
+
+  const show = page.getByRole("group", { name: "Show" });
+  const ind = show.locator(".seg-ind");
+  const box = (l: ReturnType<typeof page.locator>) => l.evaluate(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; });
+  await expect.poll(() => box(ind)).toEqual(await box(show.getByRole("button", { name: "Remaining" })));
+
+  const slides = page.evaluate(() => new Promise<string>(r => document.querySelector(".seg-ind")!.addEventListener("transitionrun", e => r((e as TransitionEvent).propertyName), { once: true })));
+  await show.getByRole("button", { name: "Recent" }).click();
+  expect(["transform", "width"]).toContain(await slides);
+  await expect.poll(() => box(ind)).toEqual(await box(show.getByRole("button", { name: "Recent" })));
+
+  // Leave and come back, so the check-off isn't just being kept on screen for this visit.
+  await page.keyboard.press("3");
+  await page.keyboard.press("1");
+  await expect(page.getByRole("row", { name: /Call the bank/ })).toBeVisible();      // done today: Recent shows it
+  await expect(page.getByRole("row", { name: /Book the dentist/ })).toBeVisible();
+  await show.getByRole("button", { name: "Available" }).click();
+  await expect(page.getByRole("row", { name: /Call the bank/ })).toHaveCount(0);
+});
+
+test("a text box that grows with its text eases to its new height", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Plan the party");
+  await page.getByRole("row", { name: /Plan the party/ }).click();
+  const note = page.getByRole("complementary", { name: "Details" }).getByPlaceholder("Details, links, phone numbers…");
+  await note.click();
+  await page.keyboard.type("one\ntwo\nthree\nfour\nfive\nsix");
+  await note.evaluate(e => e.addEventListener("input", () => {
+    (window as unknown as { __grew: boolean }).__grew =
+      e.getAnimations().some(a => JSON.stringify((a.effect as KeyframeEffect).getKeyframes()).includes("height"));
+  }, { once: true }));
+  await page.keyboard.press("Enter");                     // a seventh line: the box grows
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __grew?: boolean }).__grew)).toBe(true);
+});

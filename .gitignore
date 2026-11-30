@@ -1,0 +1,12 @@
+node_modules/
+client/dist/
+data/
+.baseline/
+test-results/
+playwright-report/
+.baseline-r2/
+.env.local
+
+# Test sign-in for the local test server: never committed.
+scripts/test-account.json
+.claude/settings.local.json

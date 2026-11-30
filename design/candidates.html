@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design candidates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Public+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..800,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+  /* ---------- page chrome (deliberately neutral) ---------- */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f6f6; color: #222; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 40px 16px 80px; }
+  .page > header h1 { font-size: 26px; margin: 0 0 6px; font-weight: 650; }
+  .page > header p { margin: 0; max-width: 68ch; color: #555; }
+  nav.jump { display: flex; gap: 8px; margin: 20px 0 8px; flex-wrap: wrap; }
+  nav.jump a { color: #222; text-decoration: none; border: 1px solid #ccc; padding: 4px 12px; border-radius: 6px; background: #fff; }
+  nav.jump a:hover { border-color: #888; }
+  section.cand { margin-top: 56px; }
+  .cand-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-bottom: 20px; }
+  .cand-head h2 { font-size: 22px; margin: 0 0 6px; font-weight: 650; }
+  .cand-head p { margin: 0 0 10px; max-width: 62ch; color: #444; }
+  .cand-head dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; }
+  .cand-head dt { color: #777; }
+  .cand-head dd { margin: 0; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .sw { width: 74px; font-size: 12px; color: #555; }
+  .sw i { display: block; height: 40px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); margin-bottom: 4px; }
+  .sw b { display: block; color: #222; font-weight: 600; }
+  .specimen { margin-top: 14px; padding: 14px 16px; background: #fff; border: 1px solid #e2e2e2; border-radius: 6px; }
+  @media (max-width: 820px) { .cand-head { grid-template-columns: 1fr; gap: 16px; } }
+
+  /* ---------- shared mini-app skeleton ---------- */
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; min-height: 560px; overflow: hidden; }
+  .app aside.side { padding: 14px 10px; }
+  .side .group { margin-bottom: 14px; }
+  .side .gtitle { padding: 4px 10px; }
+  .side a { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; text-decoration: none; color: inherit; }
+  .side a .n { font-variant-numeric: tabular-nums; }
+  .main { padding: 18px 24px; min-width: 0; }
+  .main h3 { margin: 0; }
+  .main .sub { margin: 2px 0 14px; }
+  .entry { display: block; width: 100%; margin: 0 0 12px; }
+  ul.outline { list-style: none; margin: 0; padding: 0; }
+  ul.outline ul { list-style: none; margin: 0; padding: 0 0 0 26px; }
+  .row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; cursor: default; position: relative; }
+  .row .meta { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .row .title { min-width: 0; }
+  .row .rail { display: none; }
+  .check { width: 16px; height: 16px; display: inline-block; position: relative; }
+  .inspector { padding: 18px 18px; }
+  .inspector h4 { margin: 0 0 14px; }
+  .field { margin-bottom: 12px; }
+  .field .lbl { display: block; margin-bottom: 3px; }
+  .daystrip { display: none; }
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 190px minmax(0, 1fr); }
+    .inspector { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .app { grid-template-columns: 1fr; }
+    .app aside.side { display: none; }
+    .main { padding: 14px 12px; }
+    .row .meta { display: none; }
+  }
+
+  /* =========================================================
+     1. TICKLER — steel cabinet, manila tabs, label-maker tape
+     ========================================================= */
+  .t1 {
+    --canvas: #E9ECEF; --panel: #FFFFFF; --ink: #1E2833; --muted: #5B6672;
+    --line: #CDD3D9; --manila: #E3BE6B; --red: #C62D2D; --steel2: #DCE1E6;
+    font: 14px/1.45 "Public Sans", sans-serif; color: var(--ink);
+  }
+  .t1.app { background: var(--canvas); border: 1px solid var(--line); border-radius: 4px; }
+  .t1 aside.side { background: var(--steel2); border-right: 1px solid var(--line); }
+  .t1 .gtitle { font-weight: 700; font-size: 12px; color: var(--muted); }
+  .t1 .gtitle.folder { display: inline-block; background: var(--manila); color: #4a3a12; border-radius: 4px 4px 0 0; padding: 2px 12px 1px; margin-left: 6px; font-size: 12px; }
+  .t1 .folderbody { border-top: 2px solid var(--manila); margin: 0 0 0 6px; padding-top: 2px; }
+  .t1 .side a { border-radius: 3px; color: var(--ink); }
+  .t1 .side a:hover { background: rgba(255,255,255,.55); }
+  .t1 .side a.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); font-weight: 600; }
+  .t1 .side a .n { color: var(--muted); font-size: 12px; }
+  .t1 .main { background: var(--panel); border-right: 1px solid var(--line); }
+  .t1 .main h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .t1 .main .sub { color: var(--muted); font-size: 13px; }
+  .t1 .entry { font: inherit; padding: 8px 10px; border: 1px dashed var(--line); background: #F7F8F9; color: var(--muted); border-radius: 3px; }
+  .t1 .row { border-bottom: 1px solid #EDF0F2; }
+  .t1 .row:hover { background: #F7F8F9; }
+  .t1 .row.sel { background: #FFF7E3; box-shadow: inset 3px 0 0 var(--manila); }
+  .t1 .check { border: 1.5px solid var(--ink); border-radius: 2px; background: #fff; }
+  .t1 .done .check { background: var(--ink); }
+  .t1 .done .check::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .t1 .done .title { color: var(--muted); text-decoration: line-through; }
+  .t1 .blocked .title { color: var(--muted); }
+  .t1 .deferred .title { color: var(--muted); }
+  .t1 .grouprow .title { font-weight: 700; }
+  .t1 .tag { font: 600 12px/1 "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #F4F6F8; background: var(--ink); padding: 4px 7px 3px; border-radius: 1px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.4); }
+  .t1 .tag.waiting { background: #3B4C7A; }
+  .t1 .date { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .t1 .date.due-today { color: var(--red); font-weight: 700; }
+  .t1 .date.due-soon { color: #9A4A17; font-weight: 600; }
+  .t1 .flag { width: 0; height: 0; border-left: 7px solid var(--red); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .t1 .inspector { background: var(--canvas); }
+  .t1 .inspector h4 { font-size: 15px; font-weight: 700; }
+  .t1 .field .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .t1 .field .val { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; }
+  .t1 .field .val.note { min-height: 70px; }
+  .t1 .field .val .tag { margin-right: 4px; }
+
+  /* =========================================================
+     2. HORIZON — every task lives on a 14-day track
+     ========================================================= */
+  .t2 {
+    --canvas: #F3F5F8; --panel: #FFFFFF; --ink: #14213D; --muted: #5A6478;
+    --line: #DCE1E9; --sky: #3D5A80; --skysoft: #C9D6E8; --amber: #D9822B; --rose: #C23B55; --green: #2F7D6D;
+    font: 14px/1.45 "Schibsted Grotesk", sans-serif; color: var(--ink);
+  }
+  .t2.app { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .t2 aside.side { background: var(--canvas); }
+  .t2 .gtitle { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .t2 .side a { border-radius: 7px; }
+  .t2 .side a:hover { background: #E7EBF1; }
+  .t2 .side a.on { background: var(--ink); color: #fff; }
+  .t2 .side a.on .n { color: #C9D6E8; }
+  .t2 .side a .n { color: var(--muted); font-size: 12px; }
+  .t2 .main h3 { font-size: 21px; font-weight: 700; letter-spacing: -.015em; }
+  .t2 .main .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .t2 .daystrip { display: grid; grid-template-columns: 22px minmax(0,1fr) 150px; gap: 10px; padding: 0 8px; margin-bottom: 4px; }
+  .t2 .daystrip .days { grid-column: 3; position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .t2 .daystrip .days span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); }
+  .t2 .daystrip .days span:first-child { transform: none; }
+  .t2 .daystrip .days span:last-child { transform: translateX(-100%); }
+  .t2 .daystrip .days span.today { color: var(--rose); font-weight: 700; }
+  .t2 .entry { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--canvas); }
+  .t2 .row { grid-template-columns: 22px minmax(0,1fr) 150px; border-radius: 8px; }
+  .t2 .row:hover { background: var(--canvas); }
+  .t2 .row.sel { background: #E8EEF7; }
+  .t2 .row .meta { display: none; }
+  .t2 .row .sub2 { display: block; font-size: 12px; color: var(--muted); }
+  .t2 .row .rail { display: block; position: relative; height: 18px; }
+  .t2 .rail .track { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--line); border-radius: 1px; }
+  .t2 .rail .today { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--rose); opacity: .5; }
+  .t2 .rail .seg { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--skysoft); }
+  .t2 .rail .seg.avail { background: var(--sky); }
+  .t2 .rail .due { position: absolute; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); border: 2px solid #fff; transform: translateX(-6px); }
+  .t2 .rail .due.today-due { background: var(--rose); }
+  .t2 .rail .open { position: absolute; top: 8px; height: 2px; right: 0; background: linear-gradient(90deg, var(--sky), transparent); }
+  .t2 .check { border: 1.5px solid var(--sky); border-radius: 50%; }
+  .t2 .done .check { background: var(--green); border-color: var(--green); }
+  .t2 .done .check::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .t2 .done .title, .t2 .blocked .title, .t2 .deferred .title { color: var(--muted); }
+  .t2 .grouprow .title { font-weight: 600; }
+  .t2 .flagdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 1px; }
+  .t2 .inspector { border-left: 1px solid var(--line); }
+  .t2 .inspector h4 { font-size: 16px; font-weight: 600; }
+  .t2 .field .lbl { font-size: 12px; color: var(--muted); }
+  .t2 .field .val { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .t2 .field .val.note { min-height: 70px; }
+  .t2 .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 6px; background: var(--canvas); border: 1px solid var(--line); margin-right: 4px; }
+  @media (max-width: 640px) { .t2 .row, .t2 .daystrip { grid-template-columns: 22px minmax(0,1fr) 90px; } }
+
+  /* =========================================================
+     3. MARGIN — pen, pencil, highlighter
+     ========================================================= */
+  .t3 {
+    --paper: #FCFCFA; --ink: #23232A; --pencil: #707078; --rule: #E6E6E2; --bic: #2340C4; --hi: #FFEC5C; --red: #D0443A;
+    font-family: "Recursive", sans-serif; font-variation-settings: "CASL" 0, "MONO" 0; font-size: 14.5px; line-height: 1.5; color: var(--ink);
+  }
+  .t3.app { background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; }
+  .t3 aside.side { border-right: 1px solid var(--rule); padding-top: 22px; }
+  .t3 .gtitle { font-size: 13px; color: var(--pencil); font-variation-settings: "CASL" 1, "MONO" 0; }
+  .t3 .side a { padding: 3px 10px; }
+  .t3 .side a:hover { color: var(--bic); }
+  .t3 .side a.on { color: var(--bic); font-weight: 650; }
+  .t3 .side a .n { color: var(--pencil); font-size: 12px; }
+  .t3 .main { padding: 22px 30px; }
+  .t3 .main h3 { font-size: 26px; font-weight: 750; letter-spacing: -.02em; font-variation-settings: "CASL" .6, "MONO" 0; }
+  .t3 .main .sub { color: var(--pencil); font-size: 13px; }
+  .t3 .entry { font: inherit; font-variation-settings: "MONO" 1, "CASL" 0; font-size: 13.5px; padding: 6px 0; border: 0; border-bottom: 1.5px solid var(--ink); background: transparent; color: var(--pencil); }
+  .t3 .row { padding: 5px 4px; grid-template-columns: 18px minmax(0,1fr) auto; }
+  .t3 .row.sel::before { content: ""; position: absolute; left: -14px; top: 6px; bottom: 6px; width: 3px; background: var(--bic); border-radius: 2px; }
+  .t3 .check { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 50%; }
+  .t3 .done .check { background: var(--pencil); border-color: var(--pencil); }
+  .t3 .done .title { color: var(--pencil); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; }
+  .t3 .blocked .title, .t3 .deferred .title { color: var(--pencil); }
+  .t3 .blocked .check, .t3 .deferred .check { border-style: dashed; border-color: var(--pencil); }
+  .t3 .grouprow .title { font-weight: 700; }
+  .t3 .flagged .title span.hl { background: linear-gradient(100deg, transparent 0 2%, var(--hi) 3% 96%, transparent 98%) 0 60% / 100% 70% no-repeat; padding: 0 3px; margin: 0 -3px; }
+  .t3 .tag { color: var(--bic); font-size: 13px; }
+  .t3 .tag.waiting { color: var(--pencil); font-style: italic; font-variation-settings: "CASL" 1; }
+  .t3 .date { font-size: 13px; color: var(--pencil); }
+  .t3 .date.due-today { color: var(--red); font-weight: 650; }
+  .t3 .date.due-soon { color: var(--ink); font-weight: 600; }
+  .t3 .flag { display: none; }
+  .t3 .inspector { border-left: 1px solid var(--rule); padding-top: 22px; }
+  .t3 .inspector h4 { font-size: 17px; font-weight: 700; font-variation-settings: "CASL" .6; }
+  .t3 .field { display: grid; grid-template-columns: 70px 1fr; gap: 8px; margin-bottom: 6px; }
+  .t3 .field .lbl { color: var(--pencil); font-size: 13px; margin: 0; }
+  .t3 .field.notef { display: block; margin-top: 14px; }
+  .t3 .field .val.note { font-variation-settings: "CASL" 1; color: var(--ink); background: repeating-linear-gradient(transparent 0 23px, var(--rule) 23px 24px); line-height: 24px; padding-top: 2px; }
+  .t3 .field .val .tag { margin-right: 6px; }
+
+  .t1 *:focus-visible, .t2 *:focus-visible, .t3 *:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Three directions for the task manager</h1>
+    <p>Each one is drawn on the same project so you can compare how it handles the real work: scanning what's available, spotting what's due, and editing one task. Pick one, or point at pieces you want to combine.</p>
+    <nav class="jump"><a href="#tickler">1. Tickler</a><a href="#horizon">2. Horizon</a><a href="#margin">3. Margin</a></nav>
+  </header>
+
+  <section class="cand" id="tickler">
+    <div class="cand-head">
+      <div>
+        <h2>1. Tickler</h2>
+        <p>Takes its cues from the paper system GTD was built on: steel filing cabinets, manila folder tabs, and label-maker tape. Folders in the sidebar get real tabs, and tags look like embossed tape stuck onto the row.</p>
+        <dl>
+          <dt>Bold element</dt><dd>Label-tape tags</dd>
+          <dt>Type</dt><dd>Public Sans for everything; Barlow Condensed only on tape</dd>
+          <dt>Shape</dt><dd>3px radius, hairline borders, no shadows</dd>
+          <dt>Trade-off</dt><dd>Most character, but tape gets loud on tag-heavy lists</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="swatches" data-sw='[["Steel","#E9ECEF"],["Panel","#FFFFFF"],["Ink","#1E2833"],["Graphite","#5B6672"],["Manila","#E3BE6B"],["Due red","#C62D2D"]]'></div>
+        <div class="specimen t1"><div style="font-size:20px;font-weight:700">Kitchen renovation</div><div>Call Dana about the cabinet quote <span class="tag">phone</span></div></div>
+      </div>
+    </div>
+    <div class="app t1" data-app></div>
+  </section>
+
+  <section class="cand" id="horizon">
+    <div class="cand-head">
+      <div>
+        <h2>2. Horizon</h2>
+        <p>Built around time. Every action sits on the same two-week track: a pale bar while it's deferred, a solid bar once it's available, and a dot on its due date. You can see what's ready now and what's coming up without opening Forecast.</p>
+        <dl>
+          <dt>Bold element</dt><dd>Defer→due track on every row</dd>
+          <dt>Type</dt><dd>Schibsted Grotesk with tabular figures</dd>
+          <dt>Shape</dt><dd>8px radius, soft navy fills, no shadows</dd>
+          <dt>Trade-off</dt><dd>Most useful at a glance, but the track takes width from titles</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="swatches" data-sw='[["Mist","#F3F5F8"],["Navy","#14213D"],["Sky","#3D5A80"],["Haze","#C9D6E8"],["Amber","#D9822B"],["Rose","#C23B55"]]'></div>
+        <div class="specimen t2"><div style="font-size:20px;font-weight:700;letter-spacing:-.015em">Kitchen renovation</div><div>Due Thu, Nov 6 · 4 days left</div></div>
+      </div>
+    </div>
+    <div class="app t2" data-app></div>
+  </section>
+
+  <section class="cand" id="margin">
+    <div class="cand-head">
+      <div>
+        <h2>3. Margin</h2>
+        <p>An outliner that reads like a well-kept notebook. No boxes or chips: hierarchy comes from type and indentation, tags are written in blue ink, done items get a red strike, and flagged items get a highlighter mark. Quick entry switches to Recursive's monospace mode, so typing feels like a command line.</p>
+        <dl>
+          <dt>Bold element</dt><dd>Highlighter on flagged items</dd>
+          <dt>Type</dt><dd>Recursive, from linear to casual, with a mono mode for entry</dd>
+          <dt>Shape</dt><dd>Almost no containers; rules and indentation only</dd>
+          <dt>Trade-off</dt><dd>Calmest and densest, but status relies on color and type alone</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="swatches" data-sw='[["Paper","#FCFCFA"],["Ink","#23232A"],["Pencil","#707078"],["Bic blue","#2340C4"],["Highlighter","#FFEC5C"],["Red pencil","#D0443A"]]'></div>
+        <div class="specimen t3"><div style="font-size:22px;font-weight:750;font-variation-settings:'CASL' .6">Kitchen renovation</div><div style="font-variation-settings:'MONO' 1">call dana re cabinet quote @phone !today</div></div>
+      </div>
+    </div>
+    <div class="app t3" data-app></div>
+  </section>
+</div>
+
+<script>
+// Today is Sun Nov 2; the Horizon track spans Nov 2–15 (day 0–13).
+const tasks = [
+  { t: "Call Dana about the cabinet quote", tags: ["phone"], due: 0, dueLabel: "Today", dueCls: "due-today", flagged: true, sel: true },
+  { t: "Pick up tile samples", tags: ["errands"], defer: 5, deferLabel: "Sat", cls: "deferred" },
+  { t: "Measure the window wall", tags: ["home"] },
+  { t: "Appliances", group: true, kids: [
+    { t: "Compare dishwasher models", tags: ["computer"], due: 4, dueLabel: "Thu", dueCls: "due-soon", flagged: true },
+    { t: "Order the dishwasher", tags: ["computer"], cls: "blocked", due: 11, dueLabel: "Nov 13" },
+  ]},
+  { t: "Building permit from the city", tags: ["waiting"], defer: 2, deferLabel: "Tue", cls: "deferred" },
+  { t: "Choose the paint color", tags: ["home"], cls: "done" },
+];
+
+const sideHtml = (theme) => `
+  <div class="group">
+    <a href="#">Inbox <span class="n">3</span></a>
+    <a href="#">Forecast <span class="n">5</span></a>
+    <a href="#">Flagged <span class="n">2</span></a>
+    <a href="#">Review <span class="n">4</span></a>
+  </div>
+  <div class="group">
+    <div class="gtitle ${theme === "t1" ? "folder" : ""}">Home</div>
+    <div class="${theme === "t1" ? "folderbody" : ""}">
+      <a href="#" class="on">Kitchen renovation <span class="n">6</span></a>
+      <a href="#">Garden <span class="n">2</span></a>
+    </div>
+  </div>
+  <div class="group">
+    <div class="gtitle ${theme === "t1" ? "folder" : ""}">Admin</div>
+    <div class="${theme === "t1" ? "folderbody" : ""}">
+      <a href="#">Renew passport <span class="n">3</span></a>
+      <a href="#">2026 taxes <span class="n">7</span></a>
+    </div>
+  </div>
+  <div class="group">
+    <div class="gtitle">Tags</div>
+    <a href="#">phone <span class="n">4</span></a>
+    <a href="#">errands <span class="n">6</span></a>
+    <a href="#">waiting <span class="n">3</span></a>
+  </div>`;
+
+const pct = d => (d / 13 * 100).toFixed(2) + "%";
+
+function rail(task) {
+  if (task.cls === "done" || task.group) return `<div class="rail"></div>`;
+  const start = task.defer ?? 0;
+  let s = `<div class="rail"><div class="track"></div><div class="today" style="left:0"></div>`;
+  if (task.defer) s += `<div class="seg" style="left:0;width:${pct(task.defer)}"></div>`;
+  if (task.due != null) {
+    if (task.due > start) s += `<div class="seg avail" style="left:${pct(start)};width:${pct(task.due - start)}"></div>`;
+    s += `<div class="due ${task.due === 0 ? "today-due" : ""}" style="left:${pct(task.due)}"></div>`;
+  } else if (task.cls !== "blocked") {
+    s += `<div class="open" style="left:${pct(start)}"></div>`;
+  }
+  return s + `</div>`;
+}
+
+function rowHtml(task, theme) {
+  const cls = ["row", task.cls, task.flagged && "flagged", task.sel && "sel", task.group && "grouprow"].filter(Boolean).join(" ");
+  const tags = (task.tags || []).map(g => theme === "t3" ? `<span class="tag ${g === "waiting" ? "waiting" : ""}">@${g}</span>` : theme === "t1" ? `<span class="tag ${g}">${g}</span>` : "").join("");
+  const dates = [
+    task.deferLabel && `<span class="date">from ${task.deferLabel}</span>`,
+    task.dueLabel && `<span class="date ${task.dueCls || ""}">due ${task.dueLabel}</span>`,
+  ].filter(Boolean).join("");
+  const flag = task.flagged && theme === "t1" ? `<span class="flag" aria-label="Flagged"></span>` : "";
+  let title = task.flagged && theme === "t3" ? `<span class="hl">${task.t}</span>` : task.t;
+  if (theme === "t2") {
+    const bits = [(task.tags || []).join(", "), task.deferLabel && `from ${task.deferLabel}`, task.dueLabel && `due ${task.dueLabel}`, task.cls === "blocked" && "after previous", task.cls === "done" && "done Oct 30"].filter(Boolean).join(" · ");
+    title += (task.flagged ? `<span class="flagdot" aria-label="Flagged"></span>` : "") + (bits ? `<span class="sub2">${bits}</span>` : "");
+  }
+  const check = task.group ? `<span></span>` : `<span class="check" role="checkbox" aria-checked="${task.cls === "done"}" tabindex="0"></span>`;
+  let li = `<li><div class="${cls}">${check}<span class="title">${title}</span>${rail(task)}<span class="meta">${dates}${tags}${flag}</span></div>`;
+  if (task.kids) li += `<ul>${task.kids.map(k => rowHtml(k, theme)).join("")}</ul>`;
+  return li + `</li>`;
+}
+
+function inspector(theme) {
+  const tagVal = theme === "t1" ? `<span class="tag">phone</span><span class="tag">home</span>` : theme === "t3" ? `<span class="tag">@phone</span><span class="tag">@home</span>` : `<span class="chip">phone</span><span class="chip">home</span>`;
+  const f = (l, v, extra = "") => `<div class="field ${extra}"><span class="lbl">${l}</span><div class="val">${v}</div></div>`;
+  return `<h4>Call Dana about the cabinet quote</h4>
+    ${f("Project", "Kitchen renovation")}
+    ${f("Tags", tagVal)}
+    ${f("Defer", "None")}
+    ${f("Due", "Today, 5:00 PM")}
+    ${f("Flagged", "Yes")}
+    ${f("Repeat", "Never")}
+    <div class="field notef"><span class="lbl">Note</span><div class="val note">Ask about lead time on the shaker doors and whether the quote includes install.</div></div>`;
+}
+
+document.querySelectorAll("[data-app]").forEach(app => {
+  const theme = [...app.classList].find(c => /^t\d$/.test(c));
+  const days = [[0, "Today"], [6, "Sat 8"], [13, "Sat 15"]]
+    .map(([i, l]) => `<span class="${i === 0 ? "today" : ""}" style="left:${pct(i)}">${l}</span>`).join("");
+  const sub = theme === "t3" ? "parallel · review every 2 weeks, next Sat" : "Parallel project · next review Sat, Nov 8";
+  const entryText = theme === "t3" ? "new action… @tag !due #project" : "Add an action to Kitchen renovation";
+  app.innerHTML = `
+    <aside class="side">${sideHtml(theme)}</aside>
+    <div class="main">
+      <h3>Kitchen renovation</h3>
+      <p class="sub">${theme === "t3" ? sub.replace(" · ", ", ") : sub}</p>
+      <input class="entry" placeholder="${entryText}" aria-label="New action">
+      <div class="daystrip"><span></span><span></span><div class="days">${days}</div></div>
+      <ul class="outline">${tasks.map(t => rowHtml(t, theme)).join("")}</ul>
+    </div>
+    <aside class="inspector">${inspector(theme)}</aside>`;
+});
+
+document.querySelectorAll("[data-sw]").forEach(el => {
+  el.innerHTML = JSON.parse(el.dataset.sw).map(([n, h]) => `<div class="sw"><i style="background:${h}"></i><b>${n}</b>${h}</div>`).join("");
+});
+</script>
+</body>
+</html>

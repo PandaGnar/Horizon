@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "horizon",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["C:\\Users\\jeffe\\Claude Workspace\\horizon\\scripts\\dev.mjs"],
+      "port": 5173
+    },
+    {
+      "name": "horizon-test",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["--env-file=C:\\Users\\jeffe\\Claude Workspace\\horizon\\scripts\\test.env", "C:\\Users\\jeffe\\Claude Workspace\\horizon\\scripts\\dev.mjs"],
+      "port": 5173
+    }
+  ]
+}
