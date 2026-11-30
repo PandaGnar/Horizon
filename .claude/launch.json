@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "horizon-test",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["--env-file=scripts/test.env", "scripts/dev.mjs"],
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["--env-file=C:\\Users\\jeffe\\Documents\\Horizon\\scripts\\test.env", "C:\\Users\\jeffe\\Documents\\Horizon\\scripts\\dev.mjs"],
       "port": 5173
     }
   ]
