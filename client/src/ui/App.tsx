@@ -282,6 +282,9 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inField && toastRef.current?.undo) {
           e.preventDefault(); toastRef.current.undo(); setToast(null);
         }
+        // Esc leaves a field in the details panel, so the list's keys work again (D and R put the focus there).
+        const at = document.activeElement;
+        if (e.key === "Escape" && at instanceof HTMLElement && at.closest(".insp")) { e.preventDefault(); at.blur(); }
         return;
       }
       const sel = a.selected;
@@ -325,6 +328,15 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
           : (group && closed ? (setOpen([sel!], true), null) : firstChildRow(rowsRef.current, sel!));
         if (to) a.select(to, { open: false });
       };
+      // Puts the focus on one of the selected action's fields in the details panel (opening it on a narrow screen,
+      // where it's hidden and can't take focus). `missing` says why when the action has no such field.
+      const field = (selector: string, missing: string) => {
+        e.preventDefault();
+        const el = document.querySelector<HTMLElement>(`.insp ${selector}`);
+        if (!el) { a.toast(missing); return; }
+        flushSync(() => setInspOpen(true));
+        el.focus();
+      };
       switch (e.key) {
         case "ArrowDown": case "j": e.preventDefault(); step(1); break;
         case "ArrowUp": case "k": e.preventDefault(); step(-1); break;
@@ -352,7 +364,12 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
         case "1": case "2": case "3": case "4": case "5": case "6": e.preventDefault(); a.go(VIEWS.find(v => v.key === e.key)!.p); break;
         case "Escape": a.select(null); setInspOpen(false); break;
         case " ": if (isTask) { e.preventDefault(); a.complete(sel!); } break;
-        case "Enter": case "F2":
+        case "t": case "T": if (isTask) { e.preventDefault(); a.openPalette({ kind: "tag", taskId: sel! }); } break;
+        case "d": case "D": if (isTask) field("#insp-due", "This action has no due date field"); break;
+        case "r": case "R":
+          if (isTask) field("#insp-repeat", a.model.info.get(sel!)?.done ? "A completed action doesn't repeat" : "An action with actions inside doesn't repeat");
+          break;
+        case "Enter": case "F2": case "e": case "E":
           if (isTask) { e.preventDefault(); a.setEditing(sel); }
           else if (sel && a.model.projects.has(sel)) { e.preventDefault(); a.go({ kind: "project", id: sel }); }
           else if (sel && a.model.goals.has(sel)) { e.preventDefault(); a.go({ kind: "goal", id: sel }); }

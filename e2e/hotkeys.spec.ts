@@ -107,3 +107,51 @@ test("P with an action selected opens a searchable list of projects to move it t
   await page.keyboard.press("Escape");
   await expect(palette).toHaveCount(0);
 });
+
+test("E edits the selected action's title", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Call the plumber");             // quick entry selects it
+  await blurFields(page);
+  await page.keyboard.press("e");
+  await expect(page.getByLabel("Action title")).toHaveValue("Call the plumber"); // the E itself isn't typed
+  await page.keyboard.press("End");                       // the title starts selected, as with Enter
+  await page.keyboard.type(" today");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");                    // drops the empty action Enter opened
+  await expect(row(page, "Call the plumber today")).toBeVisible();
+});
+
+test("T opens the tag list for the selected action", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Call the plumber");
+  await blurFields(page);
+  await page.keyboard.press("t");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette).toBeVisible();
+  await expect(palette.getByPlaceholder("Find or create a tag")).toBeFocused();
+});
+
+test("D and R go to the due date and the repeat in the details; Esc returns to the list", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Water the plants");
+  await blurFields(page);
+  const details = page.getByRole("complementary", { name: "Details" });
+  const due = details.getByLabel("Due date");
+  await page.keyboard.press("d");
+  await expect(due).toBeFocused();
+  await expect(due).toHaveValue("");                      // the D itself isn't typed into the field
+  await page.keyboard.press("Escape");
+  await expect(due).not.toBeFocused();
+  await expect(row(page, "Water the plants")).toHaveAttribute("aria-selected", "true");
+
+  const repeat = details.getByLabel("Repeat", { exact: true });
+  await page.keyboard.press("r");
+  await expect(repeat).toBeFocused();
+  await repeat.selectOption("schedule");
+  await page.keyboard.press("Escape");
+  await expect(repeat).not.toBeFocused();
+  await page.keyboard.press("f");                         // the list's keys work again
+  await expect(details.getByRole("switch", { name: "Flagged" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("f");
+  await expect(details.getByRole("switch", { name: "Flagged" })).toHaveAttribute("aria-checked", "false");
+});
