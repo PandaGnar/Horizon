@@ -212,7 +212,8 @@ function RepeatEditor({ id, rule }: { id: string; rule: Repeat | null }) {
         onChange={e => e.target.value === "none" ? set(null) : change({ from: e.target.value as RepeatRule["from"] })}>
         <option value="none">Doesn't repeat</option>
         <option value="schedule">On a schedule</option>
-        <option value="completion">Again after it's done</option>
+        {/* Yearly actions always fall on their date (see onItsDate in ops.ts). */}
+        <option value="completion" disabled={current.unit === "year"}>Again after it's done</option>
       </select>
       {rule && (
         <div className="repeat-body">

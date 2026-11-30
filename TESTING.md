@@ -1,6 +1,6 @@
 # What the tests confirm, and what they don't
 
-As of Nov 30, 2026: 583 unit/integration tests (578 pass, 5 skipped on Windows) and 76 end-to-end tests (all pass, including under full parallel load). The unit tests also pass in random order (`--test-randomize`, several seeds).
+As of Nov 30, 2026: 588 unit/integration tests (583 pass, 5 skipped on Windows) and 76 end-to-end tests (all pass, including under full parallel load). The unit tests also pass in random order (`--test-randomize`, several seeds).
 
 ```bash
 npm test          # unit + integration (server and client), about 10 s
@@ -25,7 +25,7 @@ The suite was built in four steps:
 | `server/test/restore` | Restore detection, epochs, cursors, history copies | 22 |
 | `server/test/backup` | Snapshots, rotation, the CLI, opening and migrating the database, file modes | 23 |
 | `server/test/claude` | Starting a Claude chat for an action: the link comes back, only the set-up account may, CLI errors (with a stand-in `claude`) | 8 |
-| `client/test/model` | GTD rules, ordering, outline edits and keyboard outlining, repeating actions, goals, damaged or hostile data, filters, Claude chat links | 181 |
+| `client/test/model` | GTD rules, ordering, outline edits and keyboard outlining, repeating actions (yearly ones always on their date), goals, damaged or hostile data, filters, Claude chat links | 186 |
 | `client/test/parse` | Date words, quick entry (including repeats), palette matching | 60 |
 | `client/test/sync` | The sync store: devices, tabs, clocks, refusals, bisect, lifecycle; the fake-vs-real contract, upgrading past unknown record types | 96 |
 | `client/test/backup` | JSON export and import | 29 |
