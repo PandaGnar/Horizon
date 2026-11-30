@@ -106,6 +106,13 @@ export function TaskRowView({ id, depth, showProject }: { id: string; depth: num
     wasDone.current = !!i?.done;
   }, [i?.done]);
   const isSel = selected === id;
+  // A line appearing under the title (checking off adds "done …") eases open, so the row grows instead of jumping.
+  const hadMeta = useRef<boolean | null>(null);
+  useLayoutEffect(() => {
+    const line = rowRef.current?.querySelector<HTMLElement>(":scope > .title > .meta");
+    if (line && hadMeta.current === false) growIn(line);
+    hadMeta.current = !!line;
+  });
   useEffect(() => { if (isSel) rowRef.current?.scrollIntoView({ block: "nearest" }); }, [isSel]);
   if (!t || !i) return null;
   const d = t.data;
@@ -276,4 +283,11 @@ function popCheck(row: HTMLElement | null) {
   check.animate([{ transform: "scale(.82)" }, { transform: "scale(1.12)", offset: .5 }, { transform: "scale(1)" }], { duration: 320, easing });
   check.animate([{ opacity: 0, transform: "rotate(45deg) scale(.3)" }, { opacity: 1, transform: "rotate(45deg) scale(1)" }],
     { duration: 240, delay: 70, easing, fill: "backwards", pseudoElement: "::after" });
+}
+
+function growIn(el: HTMLElement | null | undefined) {
+  if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const h = el.getBoundingClientRect().height;
+  el.animate([{ height: "0px", marginTop: "0px", opacity: 0 }, { height: `${h}px`, marginTop: getComputedStyle(el).marginTop, opacity: 1 }],
+    { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" });
 }

@@ -144,6 +144,27 @@ test("the filter switch's highlight slides to the pick; Recent shows what was ch
   await expect(page.getByRole("row", { name: /Call the bank/ })).toHaveCount(0);
 });
 
+test("checking an action off eases its row open for the done date instead of jumping taller", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Water the plants");
+  const row = page.getByRole("row", { name: /Water the plants/ });
+  await expect(row.locator(".meta")).toHaveCount(0);       // nothing under the title yet: a one-line row
+  await page.evaluate(() => {
+    const w = window as unknown as { __grows: string[] };
+    w.__grows = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
+      if (this.classList.contains("meta")) w.__grows.push(this.textContent + " " + JSON.stringify(frames));
+      return animate.call(this, frames, opts);
+    };
+  });
+  await page.getByRole("checkbox", { name: "Complete Water the plants" }).click();
+  await expect(row.locator(".meta")).toContainText("done");
+  const grows = await page.evaluate(() => (window as unknown as { __grows: string[] }).__grows);
+  expect(grows).toHaveLength(1);
+  expect(grows[0]).toMatch(/^done .*"height":"0px"/);     // the done line opens from nothing
+});
+
 test("a text box that grows with its text eases to its new height", async ({ page }) => {
   await signUp(page);
   await addAction(page, "Plan the party");

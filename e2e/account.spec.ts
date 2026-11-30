@@ -80,3 +80,15 @@ test("the sign-in screen doesn't switch forms under you while the server is slow
   // Whatever form appeared first is the one that stays: a click meant for it can't land on another.
   if (shownFirst !== null) expect(shownFirst).toBe("Create your account");
 });
+
+test("clicking outside the account menu closes it; clicking inside it doesn't", async ({ page }) => {
+  await signUp(page);
+  const menu = page.getByRole("menu");
+  await page.getByRole("button", { name: "Account and settings" }).click();
+  await expect(menu).toBeVisible();
+  await menu.locator(".who").click();                                // inside: stays open
+  await expect(menu).toBeVisible();
+  await page.getByRole("main").click({ position: { x: 20, y: 300 } });  // outside: closes
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Account and settings" })).toHaveAttribute("aria-expanded", "false");
+});

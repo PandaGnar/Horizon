@@ -83,6 +83,18 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
   const { model, store } = app;
   const [closedFolders, setClosedFolders] = usePref<string[]>("horizon-closed-folders", []);
   const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  // Clicking anywhere outside the open menu (or its button, which toggles it) closes it.
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !menuBtnRef.current?.contains(t)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menu]);
   const [appsOpen, setAppsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { boxRef, indRef } = useNavIndicator();
@@ -232,9 +244,9 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
           <span className={`syncdot ${store.status.state}`} />
           <span>{syncText(store.status, Date.now())}</span>
         </button>
-        <button className="iconbtn" aria-label="Account and settings" aria-expanded={menu} onClick={() => setMenu(m => !m)}><Icon.more /></button>
+        <button ref={menuBtnRef} className="iconbtn" aria-label="Account and settings" aria-expanded={menu} onClick={() => setMenu(m => !m)}><Icon.more /></button>
         {menu && (
-          <div className="menu" role="menu" onKeyDown={e => e.key === "Escape" && setMenu(false)}>
+          <div ref={menuRef} className="menu" role="menu" onKeyDown={e => e.key === "Escape" && setMenu(false)}>
             <div className="who">{email}</div>
             {store.status.rejected > 0 && (
               <button role="menuitem" onClick={() => { setMenu(false); onShowRejected(); }}>
