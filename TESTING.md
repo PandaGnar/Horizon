@@ -1,6 +1,6 @@
 # What the tests confirm, and what they don't
 
-As of Nov 30, 2026: 583 unit/integration tests (578 pass, 5 skipped on Windows) and 73 end-to-end tests (all pass, including under full parallel load). The unit tests also pass in random order (`--test-randomize`, several seeds).
+As of Nov 30, 2026: 583 unit/integration tests (578 pass, 5 skipped on Windows) and 76 end-to-end tests (all pass, including under full parallel load). The unit tests also pass in random order (`--test-randomize`, several seeds).
 
 ```bash
 npm test          # unit + integration (server and client), about 10 s
@@ -30,7 +30,7 @@ The suite was built in four steps:
 | `client/test/sync` | The sync store: devices, tabs, clocks, refusals, bisect, lifecycle; the fake-vs-real contract, upgrading past unknown record types | 96 |
 | `client/test/backup` | JSON export and import | 29 |
 | `mcp/test` | The MCP server: every tool against a real server, and the stdio protocol as a client runs it | 17 |
-| `e2e` | Chromium against a production build | 73 |
+| `e2e` | Chromium against a production build | 76 |
 
 Five tests are skipped on Windows (POSIX file modes). `npm test` picks up every `*.test.mjs` under `server/test` and `*.test.ts` under `client/test`, so a new file can't be left out by accident.
 
