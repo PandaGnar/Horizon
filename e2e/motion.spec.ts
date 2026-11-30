@@ -165,6 +165,44 @@ test("checking an action off eases its row open for the done date instead of jum
   expect(grows[0]).toMatch(/^done .*"height":"0px"/);     // the done line opens from nothing
 });
 
+test("N adds a row that eases open under the selected one; so does Enter for the next; the add bar's rows just appear", async ({ page }) => {
+  await signUp(page);
+  await addAction(page, "Fix the tap");
+  await addAction(page, "Paint the wall");
+  await page.evaluate(() => {
+    const w = window as unknown as { __opens: string[] };
+    w.__opens = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
+      if (this.classList.contains("row")) w.__opens.push(JSON.stringify(frames));
+      return animate.call(this, frames, opts);
+    };
+  });
+  const opens = () => page.evaluate(() => (window as unknown as { __opens: string[] }).__opens);
+
+  await page.getByRole("row", { name: /Fix the tap/ }).click();
+  await page.keyboard.press("n");
+  await expect(page.locator("input.edit")).toBeFocused();
+  expect(await opens()).toHaveLength(1);
+  expect((await opens())[0]).toMatch(/"height":"0px".*"opacity":0/);   // the new row opens from nothing
+  await page.keyboard.type("Buy a washer");
+  await page.keyboard.press("Enter");                                  // saves it, and adds the next one the same way
+  await expect(page.locator("input.edit")).toBeFocused();
+  expect(await opens()).toHaveLength(2);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("row")).toHaveText([/Fix the tap/, /Buy a washer/, /Paint the wall/]);
+  // Once open, the new row is as tall as its neighbours.
+  const height = async (name: RegExp) => Math.round((await page.getByRole("row", { name }).boundingBox())!.height);
+  await expect.poll(() => height(/Buy a washer/)).toBe(await height(/Fix the tap/));
+
+  // Rows from the add bar, and rows already there, don't replay it.
+  await addAction(page, "Sweep up");
+  await page.keyboard.press("3");
+  await page.keyboard.press("1");
+  await expect(page.getByRole("row", { name: /Sweep up/ })).toBeVisible();
+  expect(await opens()).toHaveLength(2);
+});
+
 test("a text box that grows with its text eases to its new height", async ({ page }) => {
   await signUp(page);
   await addAction(page, "Plan the party");
