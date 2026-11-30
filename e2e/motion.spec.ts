@@ -124,9 +124,15 @@ test("the filter switch's highlight slides to the pick; Recent shows what was ch
   const box = (l: ReturnType<typeof page.locator>) => l.evaluate(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; });
   await expect.poll(() => box(ind)).toEqual(await box(show.getByRole("button", { name: "Remaining" })));
 
-  const slides = page.evaluate(() => new Promise<string>(r => document.querySelector(".seg-ind")!.addEventListener("transitionrun", e => r((e as TransitionEvent).propertyName), { once: true })));
+  // The slide runs to the end: nothing cuts it short and snaps the highlight across.
+  const slides = page.evaluate(() => new Promise<string>(r => {
+    const ind = document.querySelector(".seg-ind")!;
+    ind.addEventListener("transitioncancel", e => r(`cancelled ${(e as TransitionEvent).propertyName}`));
+    ind.addEventListener("transitionend", e => { if ((e as TransitionEvent).propertyName === "transform") r("finished"); });
+    setTimeout(() => r("never finished"), 3_000);
+  }));
   await show.getByRole("button", { name: "Recent" }).click();
-  expect(["transform", "width"]).toContain(await slides);
+  expect(await slides).toBe("finished");
   await expect.poll(() => box(ind)).toEqual(await box(show.getByRole("button", { name: "Recent" })));
 
   // Leave and come back, so the check-off isn't just being kept on screen for this visit.

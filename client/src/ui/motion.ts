@@ -1,33 +1,45 @@
 // Small motion helpers shared by the UI. Everything here stands still with reduced motion (styles.css).
 import { useEffect, useLayoutEffect } from "react";
 
+/** Puts the highlight (`.seg-ind`) under the picked item in `box`; `slide` lets it ease there, else it jumps. */
+function placePick(box: HTMLElement | null, picked: string, slide: boolean) {
+  const ind = box?.querySelector<HTMLElement>(".seg-ind");
+  if (!box || !ind) return;
+  const on = box.querySelector<HTMLElement>(picked);
+  if (!on) { ind.style.opacity = "0"; return; }
+  if (!slide) ind.style.transition = "none";
+  ind.style.opacity = "1";
+  ind.style.width = `${on.offsetWidth}px`;
+  ind.style.height = `${on.offsetHeight}px`;
+  ind.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+  if (!slide) { void ind.offsetWidth; ind.style.transition = ""; }
+}
+
 /**
  * Keeps a highlight (`.seg-ind`, the first child) under the picked item in `ref`, sliding when the pick changes. It's
- * placed without sliding the first time, and again when the box resizes (fonts loading, the window changing size).
+ * placed without sliding the first time, and again when the box really changes size (the web font arriving, the
+ * window changing size); never just because the pick changed, which would cut the slide short.
  */
 export function useSlidingPick(ref: React.RefObject<HTMLElement | null>, picked: string, key: unknown) {
   useLayoutEffect(() => {
+    const ind = ref.current?.querySelector<HTMLElement>(".seg-ind");
+    placePick(ref.current, picked, ind?.dataset.placed === "1");
+    if (ind) ind.dataset.placed = "1";
+  }, [ref, picked, key]);
+
+  useEffect(() => {
     const box = ref.current;
-    const ind = box?.querySelector<HTMLElement>(".seg-ind");
-    if (!box || !ind) return;
-    const place = (slide: boolean) => {
-      const on = box.querySelector<HTMLElement>(picked);
-      if (!on) { ind.style.opacity = "0"; return; }
-      if (!slide) ind.style.transition = "none";
-      ind.style.opacity = "1";
-      ind.style.width = `${on.offsetWidth}px`;
-      ind.style.height = `${on.offsetHeight}px`;
-      ind.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
-      if (!slide) { void ind.offsetWidth; ind.style.transition = ""; }
-    };
-    place(ind.dataset.placed === "1");
-    ind.dataset.placed = "1";
-    const ro = new ResizeObserver(() => place(false));
+    if (!box) return;
+    let size = `${box.offsetWidth}x${box.offsetHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${box.offsetWidth}x${box.offsetHeight}`;
+      if (now !== size) { size = now; placePick(box, picked, false); }
+    });
     ro.observe(box);
     let live = true;
-    document.fonts?.ready.then(() => { if (live) place(false); }); // text widths change once the web font is in
+    document.fonts?.ready.then(() => { if (live) placePick(box, picked, false); }); // text widths change once the web font is in
     return () => { live = false; ro.disconnect(); };
-  }, [ref, picked, key]);
+  }, [ref, picked]);
 }
 
 /**
