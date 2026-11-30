@@ -479,6 +479,12 @@ select { --sp: 10px; appearance: none; -webkit-appearance: none; padding-right: 
 .goal-drag[data-drop]::after { content: ""; position: absolute; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: var(--sky); pointer-events: none; z-index: 2; }
 .goal-drag[data-drop="before"]::after { top: -1px; }
 .goal-drag[data-drop="after"]::after { bottom: -1px; }
+/* Drag to reorder projects (useProjectDrag in Sidebar.tsx): the same line, and a folder lights up to take one. */
+.proj-drag { position: relative; }
+.proj-drag[data-drop]::after { content: ""; position: absolute; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: var(--sky); pointer-events: none; z-index: 2; }
+.proj-drag[data-drop="before"]::after { top: -1px; }
+.proj-drag[data-drop="after"]::after { bottom: -1px; }
+.folder-drop[data-drop="into"] .nav.folder { background: color-mix(in srgb, var(--sky) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky) 45%, transparent); }
 /* Screen changes (withTransition in App.tsx): the page content crossfades, the details panel slides out to the left
    and the new one slides in from the left. Only the named parts animate; the rest of the page stays live, and clicks
    pass through to it. */

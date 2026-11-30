@@ -229,3 +229,31 @@ test("D, then today or tomorrow and Enter, sets the due date, at 5 PM unless it 
   await expect(details.getByLabel("Due date")).toHaveValue("Wed, Nov 4, 2026");
   await expect(details.getByLabel("Due time")).toHaveValue("09:30");
 });
+
+test("projects reorder by dragging in the sidebar, and drag into a folder", async ({ page }) => {
+  await signUp(page);
+  for (const name of ["Kitchen", "Garden", "Taxes"]) await newProject(page, name);
+  const side = page.getByRole("navigation", { name: "Perspectives" });
+  const project = (name: string) => side.locator("button.nav", { hasText: new RegExp(`^${name}`) });
+  const names = () => side.locator(".proj-drag button.nav .label").allInnerTexts();
+  await expect.poll(names).toEqual(["Kitchen", "Garden", "Taxes"]);
+
+  // Onto the top half of a project: lands before it. Onto the bottom half: after it.
+  await project("Taxes").dragTo(project("Kitchen"), { targetPosition: { x: 20, y: 3 } });
+  await expect.poll(names).toEqual(["Taxes", "Kitchen", "Garden"]);
+  const box = (await project("Garden").boundingBox())!;
+  await project("Taxes").dragTo(project("Garden"), { targetPosition: { x: 20, y: box.height - 3 } });
+  await expect.poll(names).toEqual(["Kitchen", "Garden", "Taxes"]);
+
+  // Onto a folder's name: into the folder, at its end.
+  await side.getByRole("button", { name: "New folder" }).click();
+  await page.keyboard.type("Home");
+  await page.keyboard.press("Enter");
+  const folder = side.locator("button.nav.folder", { hasText: "Home" });
+  await project("Garden").dragTo(folder);
+  await project("Kitchen").dragTo(folder);
+  await folder.click();
+  await expect(page.getByRole("main")).toContainText("Garden");
+  await expect.poll(() => side.locator(".nested-nav .proj-drag .label").allInnerTexts()).toEqual(["Garden", "Kitchen"]);
+  await expect.poll(names).toEqual(["Taxes", "Garden", "Kitchen"]);   // Taxes is loose; Home's projects follow
+});
