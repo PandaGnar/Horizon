@@ -28,6 +28,7 @@ export interface TaskData {
   kind: Kind;           // how children are worked through when this action has children
   createdAt: string;
   repeat: Repeat | null; // only single actions repeat; ignored on an action that has children
+  chatUrl?: string | null; // the claude.ai chat started for this action (C), if any
 }
 
 /**

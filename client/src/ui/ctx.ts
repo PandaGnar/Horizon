@@ -49,6 +49,8 @@ export interface AppApi {
   fresh: Set<string>;           // rows created empty by Enter-to-add, removed again if left empty
   keep: Set<string>;            // actions completed during this visit
   complete: (id: string) => void;
+  /** Starts a Claude chat that tries to handle the action, and saves its link on the action. */
+  askClaude: (id: string) => void;
   collapsed: Set<string>;
   toggleCollapsed: (id: string) => void;
   toast: (message: string, undo?: () => void) => void;

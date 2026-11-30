@@ -15,6 +15,10 @@
 //   HISTORY_PATH: a folder outside the data folder where a second copy of `<DB_PATH>.history` is kept, so restoring
 //   the data folder as a whole is still recognised as a restore. Defaults to the per-user application data folder
 //   (%LOCALAPPDATA%\Horizon, ~/Library/Application Support/Horizon, or $XDG_STATE_HOME/horizon).
+//   CLAUDE_CHATS_FOR: the email of the one account that may start Claude chats for an action (C in the app). Each
+//   runs Claude Code on this computer, as this computer's user: `claude --bg --remote-control`. Off when unset.
+//   CLAUDE_BIN (claude): the Claude Code command. CLAUDE_CHATS_DIR (the project folder): the folder chats start in;
+//   Claude Code must already trust it (run `claude` there once).
 //   An empty variable means its default. Variables can also go in `.env.local` at the project root (this machine's
 //   settings, not committed); ones already in the environment win.
 import fs from "node:fs";
@@ -59,6 +63,7 @@ if (process.argv[2] === "backup") {
     signupsPerHour: Number(SIGNUPS_PER_HOUR),
     publicHosts: PUBLIC_HOSTS,
     historyDir: env.HISTORY_PATH || defaultHistoryDir(),
+    claudeChats: { email: env.CLAUDE_CHATS_FOR || "", command: [env.CLAUDE_BIN || "claude"], cwd: env.CLAUDE_CHATS_DIR || root },
   });
   const port = Number(env.PORT || 4320);
   const host = env.HOST || "127.0.0.1";

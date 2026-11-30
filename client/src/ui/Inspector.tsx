@@ -152,6 +152,15 @@ function TaskInspector({ id }: { id: string }) {
         </Field>
       )}
       <Field label="Note" htmlFor="insp-note"><textarea id="insp-note" className="note" placeholder="Details, links, phone numbers…" {...note} /></Field>
+      <div className="field claude">
+        <label>Claude</label>
+        <div className="claude-row">
+          {d.chatUrl && <a href={d.chatUrl} target="_blank" rel="noopener noreferrer">Open chat</a>}
+          <button className="btn" onClick={() => app.askClaude(id)} title="Start a Claude chat that tries to handle this action (C)">
+            {d.chatUrl ? "Ask again" : "Ask Claude"}
+          </button>
+        </div>
+      </div>
       <div className="foot">
         <span>Added {fmtShort(d.createdAt.slice(0, 10))}</span>
         <button className="btn danger" onClick={() => app.remove(id)}>Delete</button>

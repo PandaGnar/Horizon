@@ -515,3 +515,7 @@ button.link:hover { text-decoration-color: var(--sky); }
 .seg.sliding .seg-ind { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 5px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); pointer-events: none; opacity: 0;
   transition: transform .2s var(--ease), width .2s var(--ease), opacity .15s ease; }
 .seg.sliding button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+/* Details: the action's Claude chat link and the button that starts one (C). */
+.field.claude .claude-row { display: flex; align-items: center; gap: 10px; }
+.field.claude a { color: var(--sky); font-weight: 500; text-decoration: none; }
+.field.claude a:hover { text-decoration: underline; }

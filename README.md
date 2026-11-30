@@ -163,11 +163,28 @@ Lists switch between **Available** (can be done now), **Recent** (available, plu
 
 ## Keyboard
 
-`N` new action (right after the selected one, at its level; with nothing selected, quick entry) · `P` new project (with an action selected: a searchable list of projects to move it to) · `G` new goal (a sub-goal on a top-level goal's page) · `1`–`6` Inbox, Forecast, Flagged, Review, Repeating, Goals · `Ctrl/⌘K` command palette · `↑`/`↓` (or `J`/`K`) move selection · `Space` complete · `Enter` edit title (Enter again adds the next action) · `F` flag · `Delete` delete (with undo) · `Esc` deselect
+`N` new action (right after the selected one, at its level; with nothing selected, quick entry) · `P` new project (with an action selected: a searchable list of projects to move it to) · `G` new goal (a sub-goal on a top-level goal's page) · `1`–`6` Inbox, Forecast, Flagged, Review, Repeating, Goals · `Ctrl/⌘K` command palette · `↑`/`↓` (or `J`/`K`) move selection · `Space` complete · `Enter` edit title (Enter again adds the next action) · `F` flag · `C` ask Claude to handle it (see below) · `Delete` delete (with undo) · `Esc` deselect
 
 Outlining: `Tab`/`Shift+Tab` indent/outdent · `←` (or `H`) collapses a group, or goes to the group an action is in · `→` (or `L`) expands a group, or goes to its first action · `Shift+←`/`Shift+→` collapse/expand every group · `Alt+↑`/`Alt+↓` (or `Alt+K`/`Alt+J`) reorder within the group; on a Mac, Alt is `⌥ Option`. Indent and reorder skip actions the current filter hides.
 
 Quick entry: `Call Dana @phone !fri ^wed * #kitchen` sets a tag, due date, defer date, flag and project in one line. Add a repeat with `~daily`, `~weekly`, `~monthly`, `~weekdays`, `~mon,thu` or `~2w`; `~+3d` brings it back 3 days after it's done.
+
+## Asking Claude to handle an action
+
+Press `C` on an action (or **Ask Claude** in its details, or the command palette) to start a Claude chat that tries to get it done. Horizon's server starts Claude Code on the computer it runs on, in the background with Remote Control, and gives it the action's title, note, project and goal. The chat's claude.ai link is saved on the action, so **Open chat** in its details works from every device. You can follow and reply to the chat there, on your phone, or in the Claude app.
+
+It's off until you turn it on, in `.env.local` next to the project:
+
+```
+CLAUDE_CHATS_FOR=you@example.com
+```
+
+- `CLAUDE_CHATS_FOR` is the one Horizon account allowed to start chats. Other accounts and connected apps (MCP tokens) can't, since each chat runs as this computer's user with your Claude Code settings.
+- `CLAUDE_BIN` is the Claude Code command, `claude` by default.
+- `CLAUDE_CHATS_DIR` is the folder chats start in, the project folder by default. Claude Code must already trust that folder: run `claude` there once.
+- Restart the server after changing these.
+
+The chat runs on this computer, so it stops if the computer sleeps or shuts down. If Horizon's tools (MCP) are set up in Claude Code, the chat can also complete the action or add to its note.
 
 ## Goals
 

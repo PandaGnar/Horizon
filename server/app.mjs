@@ -7,7 +7,9 @@
 // need `Authorization: Bearer <token>` (else 401), checked again before anything is written.
 //   GET  /api/health, /api/config                 no session needed
 //   POST /api/signup, /api/login {email, password} → {token, user}; failed logins are throttled (429)
-//   GET  /api/me                                   → {user}
+//   GET  /api/me                                   → {user, claudeChats}: whether this sign-in may start Claude chats
+//   POST /api/claude-chat {title, note?, project?, goal?} → {url, session}: starts Claude Code on this computer for that
+//                                                  action (claude-chats.mjs); only the CLAUDE_CHATS_FOR account
 //   POST /api/logout                               ends this session; any body and Content-Type
 //   POST /api/logout-all                           ends every session of this user, this one included → {ok: true}
 //   POST /api/password {current, next}             checks `current` (a wrong one is a 401 and counts toward the
@@ -31,6 +33,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { DatabaseSync } from "node:sqlite";
+import { claudeChats } from "./claude-chats.mjs";
 
 const DAY = 86_400_000;
 const MAX_BODY = 8 * 1024 * 1024;
@@ -361,7 +364,8 @@ function invalidChange(c, latest) {
  *   `historyDir`: a folder outside the data folder for a second copy of the history (see checkHistory); none if unset.
  */
 export function createApp({ dbPath, staticDir, allowSignup = false, pageSize = 2000, now = Date.now, trustProxy = false,
-  signupsPerHour = 30, publicHosts = [], historyDir }) {
+  signupsPerHour = 30, publicHosts = [], historyDir, claudeChats: chatOptions }) {
+  const chats = claudeChats(chatOptions);
   const db = openDatabase(dbPath);
   const files = historyFiles(dbPath, historyDir);
   let { epoch, generation } = checkHistory(db, files);
@@ -599,7 +603,16 @@ export function createApp({ dbPath, staticDir, allowSignup = false, pageSize = 2
       return send(res, 403, { error: "A connected app can't do that. Sign in to Horizon to manage your account." });
     }
 
-    if (req.method === "GET" && pathname === "/api/me") return send(res, 200, { user: { id: user.id, email: user.email } });
+    if (req.method === "GET" && pathname === "/api/me") {
+      return send(res, 200, { user: { id: user.id, email: user.email }, claudeChats: chats.allowed(user) });
+    }
+
+    if (req.method === "POST" && pathname === "/api/claude-chat") {
+      const body = await readJson(req);
+      stillSignedIn(user);
+      const [status, out] = await chats.start(user, body);
+      return send(res, status, out);
+    }
 
     if (req.method === "GET" && pathname === "/api/apps") {
       const apps = q.listApps.all(user.id).map(a => ({ id: a.app_id, name: a.app_name, createdAt: a.created_at, lastUsed: a.last_used }));

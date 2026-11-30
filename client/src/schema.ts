@@ -20,6 +20,14 @@ const date = (v: unknown) => {
   const s = typeof v === "string" ? v.replace(/^(.{16}):[0-5]\d(?:\.\d+)?$/, "$1") : v;
   return isDateStr(s) ? s : null;
 };
+// Only a claude.ai address over https: a link from another device or a backup can't run script or lead elsewhere.
+const chatUrl = (v: unknown) => {
+  if (typeof v !== "string") return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && u.hostname === "claude.ai" && !u.port && !u.username && !u.password ? u.href : null;
+  } catch { return null; }
+};
 const kind = (v: unknown): Kind => (v === "sequential" ? "sequential" : "parallel");
 // Any non-empty string counts as "completed"; older versions may have stored other timestamp formats.
 const stamp = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -40,6 +48,8 @@ export function normaliseTask(d: Raw): TaskData {
     kind: kind(d.kind),
     createdAt: str(d.createdAt),
     repeat: normaliseRepeat(d.repeat),
+    // Only on actions that have had one; a link that isn't claude.ai's is cleared.
+    ...("chatUrl" in d ? { chatUrl: chatUrl(d.chatUrl) } : {}),
   };
 }
 

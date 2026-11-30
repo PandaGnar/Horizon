@@ -63,3 +63,7 @@ export const revokeApp = (token: string, id: string): Promise<{ ok: true }> => p
 
 export const changePassword = (token: string, current: string, next: string): Promise<Session> =>
   post("/api/password", { current, next }, token);
+
+/** Starts a Claude chat for an action on the server's computer (Claude Code with Remote Control); → its claude.ai link. */
+export const startClaudeChat = (token: string, action: { title: string; note: string; project?: string; goal?: string }): Promise<{ url: string }> =>
+  post("/api/claude-chat", action, token);

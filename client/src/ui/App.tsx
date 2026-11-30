@@ -15,7 +15,7 @@ import { MainView } from "./MainView.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { Icon } from "./icons.tsx";
 import { Palette, type PalettePage } from "./Palette.tsx";
-import { logoutEverywhere, type Session } from "../api.ts";
+import { logoutEverywhere, startClaudeChat, type Session } from "../api.ts";
 import { PasswordDialog } from "./PasswordDialog.tsx";
 import { RejectedDialog } from "./RejectedDialog.tsx";
 import type { Persistence } from "../store.ts";
@@ -223,6 +223,20 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
       toggleComplete(store, model, id);
       if (!wasDone) setKeep(k => new Set(k).add(id));
     },
+    askClaude: id => {
+      const d = model.tasks.get(id)?.data;
+      if (!d) return;
+      const title = d.title.trim();
+      if (!title) { toast("Give the action a title first"); return; }
+      const project = d.projectId ? model.projects.get(d.projectId)?.data : undefined;
+      const goal = project?.goalId ? model.goals.get(project.goalId)?.data.name : undefined;
+      const short = title.length > 40 ? title.slice(0, 39) + "…" : title;
+      toast(`Starting a Claude chat for “${short}”…`);
+      startClaudeChat(session.token, { title, note: d.note, project: project?.name, goal }).then(
+        ({ url }) => { storeRef.current?.update<TaskData>(id, { chatUrl: url }); toast(`Claude chat started for “${short}”. Its link is in the details.`); },
+        (e: Error) => toast(e.message),
+      );
+    },
     toggleCollapsed: id => setCollapsedList(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id]),
     toast,
     remove: id => {
@@ -343,6 +357,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
           else if (sel && a.model.projects.has(sel)) { e.preventDefault(); a.go({ kind: "project", id: sel }); }
           else if (sel && a.model.goals.has(sel)) { e.preventDefault(); a.go({ kind: "goal", id: sel }); }
           break;
+        case "c": case "C": if (isTask) { e.preventDefault(); a.askClaude(sel!); } break;
         case "f": case "F":
           if (isTask) { const t = a.model.tasks.get(sel!)!; a.store.update<TaskData>(sel!, { flagged: !t.data.flagged }); }
           break;

@@ -91,6 +91,8 @@ export function Palette({ onClose, theme, setTheme, signOut, signOutEverywhere, 
       const nextMonday = addDays(model.today, ((8 - fromDateStr(model.today).getDay()) % 7) || 7);
       add({ id: "complete", group: g, label: done ? "Mark incomplete" : "Complete", keywords: "done check finish", hint: "Space", run: () => app.complete(task.id) });
       add({ id: "flag", group: g, label: d.flagged ? "Unflag" : "Flag", keywords: "star important", hint: "F", run: () => store.update<TaskData>(task.id, { flagged: !d.flagged }) });
+      add({ id: "claude", group: g, label: d.chatUrl ? "Ask Claude again" : "Ask Claude to handle this", keywords: "ai chat agent help do", hint: "C", run: () => app.askClaude(task.id) });
+      if (d.chatUrl) add({ id: "claude-open", group: g, label: "Open Claude chat", keywords: "ai chat link", run: () => { window.open(d.chatUrl!, "_blank", "noopener"); } });
       add({ id: "rename", group: g, label: "Rename", keywords: "edit title", hint: "Enter", run: () => app.setEditing(task.id) });
       add({ id: "due-today", group: g, label: "Due today", keywords: "deadline", run: () => store.update<TaskData>(task.id, { due: model.today }) });
       add({ id: "due-tomorrow", group: g, label: "Due tomorrow", keywords: "deadline", run: () => store.update<TaskData>(task.id, { due: addDays(model.today, 1) }) });
