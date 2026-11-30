@@ -100,20 +100,22 @@ Anything connected this way can read and change all of your tasks. Treat the tok
 This makes Horizon reachable from your own devices (phone, laptop) at `https://<pc-name>.<tailnet>.ts.net`, and from nowhere else. The server listens only on `127.0.0.1`; Tailscale provides the HTTPS address and decides who can reach it.
 
 1. Install [Tailscale](https://tailscale.com/download) on this PC and on your other devices, signed in to the same account. In the Tailscale admin console's DNS page, turn on **MagicDNS** and **HTTPS certificates**.
-2. Build the app once: `npm install` then `npm run build`.
+2. Install once: `npm install`. The startup script deploys the app the first time it runs (see below).
 3. Check the setup (changes nothing):
 
    ```bash
    powershell -ExecutionPolicy Bypass -File scripts\windows\horizon.ps1 -DryRun
    ```
 
-4. Stop the dev server if it's running (both use `data\horizon.db`), then install the startup task and start it now:
+4. Stop the dev server if it's running (`npm run dev` also uses `data\horizon.db`), then install the startup task and start it now:
 
    ```bash
    powershell -ExecutionPolicy Bypass -File scripts\windows\install-startup.ps1 -Now
    ```
 
 It then starts in the background whenever you sign in to Windows, restarts the server if it stops, and logs to `data\logs\horizon.log`. Remove it with `install-startup.ps1 -Uninstall` (and `tailscale serve reset` to remove the address). To run it in a window instead, run `horizon.ps1` without `-DryRun`; `-NoTailscale` serves this PC only.
+
+**What's live.** The server runs from `release\`, a copy of the built app and the server that only `npm run deploy` updates. Builds, tests and unfinished work in the project folder don't reach your devices until you deploy. `npm run deploy` builds, swaps `release\` over, and stops the running server so the startup script starts the new one about 5 seconds later (`--no-restart` leaves it running). `release\VERSION` says which commit is live. `.env.local` stays in the project folder.
 
 Keep the PC awake (Settings → System → Power: sleep "Never" when plugged in), or it's unreachable while asleep.
 
