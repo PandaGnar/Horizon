@@ -228,7 +228,7 @@ svg:not([width]) { width: 16px; height: 16px; flex: none; }
 .insp textarea.title:focus { outline: none; border-color: var(--sky); background: var(--panel); }
 .field { margin-bottom: 12px; }
 .field > label, .field > .lbl { display: block; font-size: var(--fs-sm); color: var(--muted); margin-bottom: 4px; }
-.control, .field select, .field input[type="text"], .field input[type="password"], .field input[type="number"] { width: 100%; height: var(--field-h); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.control, .field select, .field input[type="text"], .field input[type="password"], .field input[type="number"] { width: 100%; height: var(--field-h); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--panel); }
 .field select:focus, .field input:focus, .field textarea:focus { outline: none; border-color: var(--sky); }
 .datefield { display: flex; gap: 6px; }
 .datefield input { height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; font-variant-numeric: tabular-nums; }
@@ -376,7 +376,7 @@ button.link:hover { text-decoration-color: var(--sky); }
 .repeat .every, .repeat .sub-field { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--muted); }
 .repeat .every > span, .repeat .sub-field > span { min-width: 52px; }
 .repeat .every input { width: 64px; height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.repeat .every select, .repeat .sub-field select { flex: 1; min-width: 0; height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.repeat .every select, .repeat .sub-field select { flex: 1; min-width: 0; height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--panel); }
 .daypick { display: flex; gap: 3px; flex: 1; }
 .daypick button { flex: 1; height: 28px; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
 .daypick button:hover { border-color: var(--sky); color: var(--ink); }
@@ -435,7 +435,7 @@ button.link:hover { text-decoration-color: var(--sky); }
 .goal-state.stalled { color: var(--amber); }
 .goal-meta { grid-area: meta; font-size: var(--fs-sm); color: var(--muted); }
 .goal-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.goal-controls select { width: 100%; height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.goal-controls select { width: 100%; height: var(--field-h); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--panel); }
 .goal-projects { list-style: none; margin: 0 0 10px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .goal-project { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; }
 .goal-project + .goal-project { border-top: 1px solid var(--line); }
@@ -443,7 +443,7 @@ button.link:hover { text-decoration-color: var(--sky); }
 .goal-project .who > span { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .goal-project .link { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
 .goal-project .link:hover { text-decoration: underline; }
-.goal-project select { height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); max-width: 45%; }
+.goal-project select { height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background-color: var(--panel); max-width: 45%; }
 .goal-note { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .goal-foot { padding-top: 12px; border-top: 1px solid var(--line); }
 @media (max-width: 700px) { .goal-controls { grid-template-columns: 1fr; } }
@@ -459,8 +459,14 @@ button.link:hover { text-decoration-color: var(--sky); }
 .head-review.due > span { color: var(--amber); font-weight: 500; }
 .head-review.due .btn { background: color-mix(in srgb, var(--amber) 16%, var(--panel)); border-color: color-mix(in srgb, var(--amber) 60%, var(--line)); color: var(--ink); font-weight: 600; }
 /* An empty "Under" reads as quiet text until it's pointed at. */
-.goal-controls select.quiet { border-color: transparent; background: transparent; color: var(--faint); padding-left: 0; }
-.goal-controls select.quiet:not(:disabled):hover, .goal-controls select.quiet:focus { border-color: var(--line); background: var(--panel); color: var(--ink); padding-left: 8px; }
+.goal-controls select.quiet { border-color: transparent; background-color: transparent; color: var(--faint); padding-left: 0; }
+.goal-controls select.quiet:not(:disabled):hover, .goal-controls select.quiet:focus { border-color: var(--line); background-color: var(--panel); color: var(--ink); padding-left: 8px; }
+/* Dropdowns draw their own chevron, inset from the right edge by the same padding the text has on the left (--sp). */
+select { --sp: 10px; appearance: none; -webkit-appearance: none; padding-right: calc(var(--sp) + 16px); background-repeat: no-repeat; background-position: right var(--sp) center; background-size: 10px 8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%273 4 10 8%27 fill=%27none%27 stroke=%27%237E889C%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 6l4 4 4-4%27/%3E%3C/svg%3E"); }
+.repeat .every select, .repeat .sub-field select, .goal-controls select { --sp: 8px; }
+.goal-project select { --sp: 6px; }
+.field select, .repeat .every select, .repeat .sub-field select, .goal-controls select, .goal-project select { padding-right: calc(var(--sp) + 16px); }
 /* Drag to reorder goals: a line where the goal will land. */
 .goal-drag { position: relative; }
 .goal-drag[data-drop]::after { content: ""; position: absolute; left: 4px; right: 4px; height: 2px; border-radius: 1px; background: var(--sky); pointer-events: none; z-index: 2; }
