@@ -67,5 +67,6 @@ if (!pids.length) {
   console.log("No server is running from release/. Start it with the startup task (see README).");
   process.exit(0);
 }
-for (const pid of pids) { try { process.kill(pid); } catch { /* already gone */ } }
+// Not process.kill: on Windows that exits it with code 1, which horizon.ps1 reads as a settings problem and stops.
+spawnSync("powershell.exe", ["-NoProfile", "-Command", `Stop-Process -Force -ErrorAction SilentlyContinue -Id ${pids.join(",")}`]);
 console.log("Stopped the running server; the startup script starts the new one in about 5 seconds.");
