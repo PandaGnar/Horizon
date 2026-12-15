@@ -3,7 +3,7 @@ import { AppsDialog } from "./AppsDialog.tsx";
 import { useApp, samePersp, usePref, type Perspective } from "./ctx.ts";
 import { Icon } from "./icons.tsx";
 import { useGoalDrag } from "./GoalsView.tsx";
-import { addFolder, addTag } from "../ops.ts";
+import { addFolder, addTag, reorderProject } from "../ops.ts";
 import { importData } from "../backup.ts";
 import { inboxCount, remainingWithTag } from "../views.ts";
 import { downloadBackup } from "./backupFile.ts";
@@ -98,6 +98,7 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
   const [appsOpen, setAppsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { boxRef, indRef } = useNavIndicator();
+  const projectDrag = useProjectDrag();
 
   const leaf = (id: string) => { const i = model.info.get(id)!; return !i.done && i.leaf; };
   const inboxN = inboxCount(model);
@@ -127,8 +128,10 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
   const tags = [...model.tags.values()].sort((a, b) => a.data.order - b.data.order);
 
   const projectNav = (p: typeof loose[number]) => (
-    <Nav key={p.id} p={{ kind: "project", id: p.id }} icon={<span className={`dot ${p.data.status}`} />} label={p.data.name || "Untitled project"}
-      count={model.projectInfo.get(p.id)?.available} dim={p.data.status === "done" || p.data.status === "dropped"} />
+    <div key={p.id} className="proj-drag" {...projectDrag.project(p.id)}>
+      <Nav p={{ kind: "project", id: p.id }} icon={<span className={`dot ${p.data.status}`} />} label={p.data.name || "Untitled project"}
+        count={model.projectInfo.get(p.id)?.available} dim={p.data.status === "done" || p.data.status === "dropped"} />
+    </div>
   );
 
   function newFolder() {
@@ -214,7 +217,7 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
             const inFolder = model.projectOrder.filter(p => p.data.folderId === f.id);
             return (
               <div key={f.id}>
-                <div style={{ display: "flex" }}>
+                <div className="folder-drop" style={{ display: "flex" }} {...projectDrag.folder(f.id)}>
                   <button className={`nav folder ${closed ? "closed" : ""} ${samePersp(app.persp, { kind: "folder", id: f.id }) ? "on" : ""}`}
                     onClick={() => app.go({ kind: "folder", id: f.id })}>
                     <span role="button" tabIndex={-1} aria-label={closed ? "Expand folder" : "Collapse folder"} style={{ display: "grid", placeItems: "center", width: 16 }}
@@ -271,4 +274,75 @@ export function Sidebar({ email, theme, setTheme, onSignOut, onSignOutEverywhere
       {appsOpen && <AppsDialog onClose={() => setAppsOpen(false)} />}
     </nav>
   );
+}
+
+// The project being dragged. Kept outside React: drag events can't read dataTransfer until the drop.
+let draggingProject: string | null = null;
+
+/**
+ * Drag to reorder projects in the sidebar: onto a project's top half lands before it, its bottom half after it (in
+ * that project's folder, or with the loose projects); onto a folder's name, at the end of that folder.
+ */
+function useProjectDrag() {
+  const { store, model } = useApp();
+  const [over, setOver] = useState<{ id: string; at: "before" | "after" | "into" } | null>(null);
+  const folderOf = (projectId: string) => {
+    const f = model.projects.get(projectId)?.data.folderId ?? null;
+    return f && model.folders.has(f) ? f : null;
+  };
+  const lower = (e: React.DragEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY > r.top + r.height / 2;
+  };
+  const end = () => { draggingProject = null; setOver(null); };
+  const show = (id: string, at: "before" | "after" | "into") => { if (over?.id !== id || over.at !== at) setOver({ id, at }); };
+  const leave = (id: string) => (e: React.DragEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(o => (o?.id === id ? null : o));
+  };
+  return {
+    project: (id: string) => ({
+      draggable: true,
+      "data-drop": over?.id === id ? over.at : undefined,
+      onDragStart: (e: React.DragEvent<HTMLElement>) => {
+        draggingProject = id;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", model.projects.get(id)?.data.name ?? "");
+      },
+      onDragEnd: end,
+      onDragOver: (e: React.DragEvent<HTMLElement>) => {
+        if (!draggingProject || draggingProject === id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        show(id, lower(e) ? "after" : "before");
+      },
+      onDragLeave: leave(id),
+      onDrop: (e: React.DragEvent<HTMLElement>) => {
+        const moving = draggingProject;
+        if (!moving || moving === id) return;
+        e.preventDefault();
+        const folderId = folderOf(id);
+        const list = model.projectOrder.filter(p => folderOf(p.id) === folderId).map(p => p.id);
+        const beforeId = lower(e) ? list[list.indexOf(id) + 1] ?? null : id;
+        if (beforeId !== moving) reorderProject(store, model, moving, { folderId, beforeId });
+        end();
+      },
+    }),
+    folder: (folderId: string) => ({
+      "data-drop": over?.id === folderId ? over.at : undefined,
+      onDragOver: (e: React.DragEvent<HTMLElement>) => {
+        if (!draggingProject) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        show(folderId, "into");
+      },
+      onDragLeave: leave(folderId),
+      onDrop: (e: React.DragEvent<HTMLElement>) => {
+        const moving = draggingProject;
+        if (!moving) return;
+        e.preventDefault();
+        reorderProject(store, model, moving, { folderId, beforeId: null });
+        end();
+      },
+    }),
+  };
 }

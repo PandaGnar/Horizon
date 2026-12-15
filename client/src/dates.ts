@@ -70,7 +70,13 @@ export const fmtShort = (s: string) =>
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-/** Parses quick-entry date words: today, tom, fri, 3d, 2w, 11/13, nov13, 2026-11-13. */
+/** Units after a number: 3d, 3day, 3days; 2w, 2wk, 2weeks; 1m, 1mo, 1month; 1y, 1yr, 1year. */
+const UNITS: Record<string, "d" | "w" | "m" | "y"> = {
+  d: "d", day: "d", days: "d", w: "w", wk: "w", wks: "w", week: "w", weeks: "w",
+  m: "m", mo: "m", mos: "m", month: "m", months: "m", y: "y", yr: "y", yrs: "y", year: "y", years: "y",
+};
+
+/** Parses quick-entry date words: today, tom, fri, 3d, +1day, 2weeks, 1y, 11/13, nov13, 2026-11-13. */
 export function parseDateWord(raw: string, today = todayStr()): string | null {
   const w = raw.toLowerCase();
   if (["today", "tod", "now"].includes(w)) return today;
@@ -79,14 +85,15 @@ export function parseDateWord(raw: string, today = todayStr()): string | null {
     const wd = WEEKDAYS.findIndex(d => d.startsWith(w));
     if (wd >= 0) return addDays(today, (wd - fromDateStr(today).getDay() + 7) % 7);
   }
-  let m = /^\+?(\d{1,3})([dwm])$/.exec(w);
-  if (m) {
+  let m = /^\+?(\d{1,3})([a-z]+)$/.exec(w);
+  const unit = m ? UNITS[m[2]] : undefined;
+  if (m && unit) {
     const n = Number(m[1]);
-    if (m[2] === "d") return addDays(today, n);
-    if (m[2] === "w") return addDays(today, n * 7);
-    // Clamp to the month's last day: Jan 31 + 1m is Feb 28, not Mar 3.
+    if (unit === "d") return addDays(today, n);
+    if (unit === "w") return addDays(today, n * 7);
+    // Clamp to the month's last day: Jan 31 + 1m is Feb 28, not Mar 3 (and Feb 29 + 1y is Feb 28).
     const [y, mo, day] = parts(today);
-    const target = new Date(y, mo + n, 1);
+    const target = new Date(y, mo + (unit === "y" ? 12 * n : n), 1);
     target.setDate(Math.min(day, daysInMonth(target.getFullYear(), target.getMonth())));
     return toDateStr(target);
   }
@@ -107,4 +114,13 @@ export function parseDateWord(raw: string, today = todayStr()): string | null {
     }
   }
   return null;
+}
+
+/**
+ * A date typed into a date field: anything quick entry takes, written the way people say it too ("+1 day",
+ * "in 2 weeks", "Nov 13", "December 6"). Null if it isn't a date.
+ */
+export function parseDateText(text: string, today = todayStr()): string | null {
+  const s = text.trim().toLowerCase().replace(/\s+/g, " ").replace(/^in (?=\+?\d)/, "");
+  return s ? parseDateWord(s.replace(/ /g, ""), today) : null;
 }

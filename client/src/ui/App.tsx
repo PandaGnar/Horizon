@@ -136,6 +136,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [rejectedOpen, setRejectedOpen] = useState(false);
   const fresh = useRef(new Set<string>()).current;
+  const addNext = useRef<{ id: string | null }>({ id: null }).current;
   const entryRef = useRef<HTMLInputElement>(null);
   const collapsed = useMemo(() => new Set(collapsedList), [collapsedList]);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -184,7 +185,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
   }, [toastState]);
 
   const api: AppApi = {
-    store, model, persp, filter, setFilter, selected, editing, fresh, keep, collapsed,
+    store, model, persp, filter, setFilter, selected, editing, fresh, addNext, keep, collapsed,
     // After any pending selection, as with a double-click: the first click's selection lands, then editing starts.
     setEditing: id => { settle(); setEditing(id); },
     go: p => {
@@ -206,6 +207,7 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
       // the page rather than the row, which would swallow the second half of a double-click. The details panel
       // slides its new content in by itself (Inspector).
       settle();
+      if (id !== addNext.id) addNext.id = null;
       setSelected(id);
       if (id && opts?.open !== false && window.matchMedia("(max-width: 900px)").matches) setInspOpen(true); },
     complete: id => {
@@ -299,10 +301,16 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inField && toastRef.current?.undo) {
           e.preventDefault(); toastRef.current.undo(); setToast(null);
         }
+        // Esc leaves a field in the details panel, so the list's keys work again (D and R put the focus there).
+        const at = document.activeElement;
+        if (e.key === "Escape" && at instanceof HTMLElement && at.closest(".insp")) { e.preventDefault(); at.blur(); }
         return;
       }
       const sel = a.selected;
       const isTask = !!sel && a.model.tasks.has(sel);
+      // Enter straight after Enter saved this action's title adds the next one; any other key ends that.
+      const addsNext = e.key === "Enter" && isTask && a.addNext.id === sel && isOutline(a.persp);
+      a.addNext.id = null;
       const list = selectableRef.current;
       const step = (d: number) => {
         const i = sel ? list.indexOf(sel) : -1;
@@ -342,6 +350,15 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
           : (group && closed ? (setOpen([sel!], true), null) : firstChildRow(rowsRef.current, sel!));
         if (to) a.select(to, { open: false });
       };
+      // Puts the focus on one of the selected action's fields in the details panel (opening it on a narrow screen,
+      // where it's hidden and can't take focus). `missing` says why when the action has no such field.
+      const field = (selector: string, missing: string) => {
+        e.preventDefault();
+        const el = document.querySelector<HTMLElement>(`.insp ${selector}`);
+        if (!el) { a.toast(missing); return; }
+        flushSync(() => setInspOpen(true));
+        el.focus();
+      };
       switch (e.key) {
         case "ArrowDown": case "j": e.preventDefault(); step(1); break;
         case "ArrowUp": case "k": e.preventDefault(); step(-1); break;
@@ -369,8 +386,19 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
         case "1": case "2": case "3": case "4": case "5": case "6": e.preventDefault(); a.go(VIEWS.find(v => v.key === e.key)!.p); break;
         case "Escape": a.select(null); setInspOpen(false); break;
         case " ": if (isTask) { e.preventDefault(); a.complete(sel!); } break;
-        case "Enter": case "F2":
-          if (isTask) { e.preventDefault(); a.setEditing(sel); }
+        case "t": case "T": if (isTask) { e.preventDefault(); a.openPalette({ kind: "tag", taskId: sel! }); } break;
+        case "d": case "D": if (isTask) field("#insp-due", "This action has no due date field"); break;
+        case "r": case "R":
+          if (isTask) field("#insp-repeat", a.model.info.get(sel!)?.done ? "A completed action doesn't repeat" : "An action with actions inside doesn't repeat");
+          break;
+        case "Enter": case "F2": case "e": case "E":
+          if (addsNext) {
+            e.preventDefault();
+            const id = addTask(a.store, a.model, { title: "" }, sel);
+            a.fresh.add(id);
+            a.select(id, { open: false });
+            a.setEditing(id);
+          } else if (isTask) { e.preventDefault(); a.setEditing(sel); }
           else if (sel && a.model.projects.has(sel)) { e.preventDefault(); a.go({ kind: "project", id: sel }); }
           else if (sel && a.model.goals.has(sel)) { e.preventDefault(); a.go({ kind: "goal", id: sel }); }
           break;

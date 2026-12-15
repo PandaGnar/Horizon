@@ -3,7 +3,7 @@
   Runs Horizon on this PC for your own devices, over Tailscale with HTTPS.
 
 .DESCRIPTION
-  Serves the built app and sync server on 127.0.0.1 (nothing else on your network can reach it), and asks Tailscale
+  Serves the deployed app and sync server (release\, put there by `npm run deploy`) on 127.0.0.1 (nothing else on your network can reach it), and asks Tailscale
   to publish it at https://<this-pc>.<your-tailnet>.ts.net to your devices only. Restarts the server if it stops
   unexpectedly. Output goes to data\logs\horizon.log.
 
@@ -62,13 +62,14 @@ if (-not $node) { Stop-With "Node.js isn't installed or isn't on PATH. Install N
 $version = [version]((& node --version).TrimStart("v"))
 if ($version -lt [version]"22.18.0") { Stop-With "Node $version is too old; Horizon needs 22.18 or newer." }
 
-# The built app. Build it if it's missing (needs `npm install` once).
-if (-not (Test-Path (Join-Path $Root "client\dist\index.html"))) {
-  if ($DryRun) { Say "Would build the app first (client\dist is missing)." }
+# The deployed app (release\). Only `npm run deploy` changes it, so work in this folder doesn't go live by itself.
+# Deploy once if it's missing (needs `npm install` once).
+if (-not (Test-Path (Join-Path $Root "release\server\server.mjs"))) {
+  if ($DryRun) { Say "Would deploy the app first (release\ is missing)." }
   else {
-    Say "Building the app..."
+    Say "Deploying the app..."
     Push-Location $Root
-    try { if ((Invoke-Logged "npm.cmd" @("run", "build")) -ne 0) { Stop-With "The build failed; see $Log." } }
+    try { if ((Invoke-Logged "node" @("scripts\deploy.mjs", "--no-restart")) -ne 0) { Stop-With "The deploy failed; see $Log." } }
     finally { Pop-Location }
   }
 }
@@ -100,6 +101,8 @@ $env:DB_PATH = Join-Path $DataDir "horizon.db"
 $env:BACKUP_DIR = Join-Path $DataDir "backups"
 $env:PUBLIC_HOSTS = $publicHost
 $env:TRUST_PROXY = if ($publicHost) { "1" } else { "" }
+# Claude chats start in the project folder (which Claude Code trusts), not in release\.
+if (-not $env:CLAUDE_CHATS_DIR) { $env:CLAUDE_CHATS_DIR = $Root }
 
 Say "Database: $env:DB_PATH"
 Say "Backups:  $env:BACKUP_DIR"
@@ -107,7 +110,7 @@ if ($publicHost) { Say "Address:  https://$publicHost (your Tailscale devices on
 
 if ($DryRun) {
   if ($publicHost) { Say "Would run: tailscale serve --bg $Port" }
-  Say "Would start: node server\server.mjs (restarting it if it stops)"
+  Say "Would start: node release\server\server.mjs (restarting it if it stops)"
   exit 0
 }
 
@@ -120,7 +123,8 @@ Push-Location $Root
 try {
   while ($true) {
     Say "Starting the server."
-    $code = Invoke-Logged "node" @("server\server.mjs")
+    # .env.local stays in the project folder; the server in release\ reads it from there.
+    $code = Invoke-Logged "node" @("--env-file-if-exists=$(Join-Path $Root '.env.local')", "release\server\server.mjs")
     # Exit code 1 is a settings error the server already explained; restarting wouldn't help.
     if ($code -eq 1) { Stop-With "The server stopped because of a settings problem; see $Log." }
     Say "The server stopped (exit code $code). Restarting in 5 seconds."

@@ -241,6 +241,25 @@ export function moveProjectToFolder(store: Store, model: Model, id: string, fold
   write<ProjectData>(store, id, { folderId, order: (peers.at(-1)?.data.order ?? 0) + 1 });
 }
 
+/**
+ * Moves a project to just before `beforeId` in a folder's list (`folderId` null: the projects in no folder), or
+ * (`beforeId` null) to the end of it, moving it into that folder if it's elsewhere. The list is renumbered, so equal
+ * orders (two devices adding projects at once) still move. False if `beforeId` isn't in that list, or there's no
+ * such folder.
+ */
+export function reorderProject(store: Store, model: Model, id: string, to: { folderId: string | null; beforeId: string | null }): boolean {
+  const { folderId, beforeId } = to;
+  if (!model.projects.has(id) || beforeId === id || (folderId !== null && !model.folders.has(folderId))) return false;
+  // A project whose folder is gone shows with the loose ones.
+  const folderOf = (f: string | null) => (f && model.folders.has(f) ? f : null);
+  const list = model.projectOrder.filter(p => folderOf(p.data.folderId) === folderId).map(p => p.id);
+  if (beforeId !== null && !list.includes(beforeId)) return false;
+  const rest = list.filter(x => x !== id);
+  rest.splice(beforeId === null ? rest.length : rest.indexOf(beforeId), 0, id);
+  rest.forEach((x, i) => write<ProjectData>(store, x, x === id ? { folderId, order: i + 1 } : { order: i + 1 }));
+  return true;
+}
+
 /** Deletes an item and everything inside it. Returns every deleted id so the delete can be undone. */
 export function deleteItems(store: Store, model: Model, id: string): string[] {
   let ids: string[] = [id];
@@ -272,8 +291,9 @@ export function markReviewed(store: Store, projectId: string, today: string) {
  */
 export function advanceRepeat(store: Store, model: Model, id: string, kind: "done" | "skipped", today = model.today): string | null {
   const t = model.tasks.get(id);
-  const rule = model.info.get(id)?.repeat;
-  if (!t || !rule) return null;
+  const stored = model.info.get(id)?.repeat;
+  if (!t || !stored) return null;
+  const rule = onItsDate(stored);
   const { defer, due } = t.data;
   const current = due ?? defer;
   const cur = current ? datePart(current) : null;
@@ -307,7 +327,16 @@ export function setRepeat(store: Store, model: Model, id: string, rule: RepeatRu
   write<TaskData>(store, id, rule ? tieRepeat(rule, t.data.repeat?.log ?? [], t.data.defer, t.data.due, today) : { repeat: null });
 }
 
-function tieRepeat(rule: RepeatRule, log: RepeatEvent[], defer: string | null, due: string | null, today: string): { repeat: Repeat; due?: string } {
+/**
+ * Yearly actions (birthdays, renewals) always fall on their date, so a yearly rule is a schedule even when it was set
+ * (or stored, by an older version or an import) to come back after it's done.
+ */
+function onItsDate<R extends RepeatRule>(rule: R): R {
+  return rule.unit === "year" && rule.from === "completion" ? { ...rule, from: "schedule" } : rule;
+}
+
+function tieRepeat(picked: RepeatRule, log: RepeatEvent[], defer: string | null, due: string | null, today: string): { repeat: Repeat; due?: string } {
+  const rule = onItsDate(picked);
   const current = due ?? defer;
   if (rule.from === "completion") return { repeat: { ...rule, anchor: null, log } };
   if (current) return { repeat: { ...rule, anchor: datePart(current), log } };

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build client",
+    "deploy": "node scripts/deploy.mjs",
     "start": "node server/server.mjs",
     "backup": "node server/server.mjs backup",
     "test": "node --import ./server/test/setup-env.mjs --test --test-timeout=30000 --test-force-exit \"server/test/**/*.test.mjs\" \"client/test/**/*.test.ts\" \"mcp/test/**/*.test.ts\"",

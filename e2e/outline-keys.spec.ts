@@ -6,14 +6,15 @@ async function trip(page: Page) {
   await signUp(page);
   await addAction(page, "Trip");
   await blurFields(page);
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");                     // edit Trip
+  await page.keyboard.press("Enter");                     // save
+  await page.keyboard.press("Enter");                     // next action below
   await page.keyboard.type("Flights");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
   await page.keyboard.type("Hotel");
   await page.keyboard.press("Enter");
-  await page.keyboard.press("Escape");
   await addAction(page, "Pack");
   await blurFields(page);
   await expect(outline(page)).toHaveText([/^Trip/, /^Flights/, /^Hotel/, /^Pack/]);

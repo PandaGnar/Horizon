@@ -1,5 +1,8 @@
 node_modules/
 client/dist/
+release/
+release.next/
+release.old/
 data/
 .baseline/
 test-results/

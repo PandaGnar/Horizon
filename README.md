@@ -100,20 +100,22 @@ Anything connected this way can read and change all of your tasks. Treat the tok
 This makes Horizon reachable from your own devices (phone, laptop) at `https://<pc-name>.<tailnet>.ts.net`, and from nowhere else. The server listens only on `127.0.0.1`; Tailscale provides the HTTPS address and decides who can reach it.
 
 1. Install [Tailscale](https://tailscale.com/download) on this PC and on your other devices, signed in to the same account. In the Tailscale admin console's DNS page, turn on **MagicDNS** and **HTTPS certificates**.
-2. Build the app once: `npm install` then `npm run build`.
+2. Install once: `npm install`. The startup script deploys the app the first time it runs (see below).
 3. Check the setup (changes nothing):
 
    ```bash
    powershell -ExecutionPolicy Bypass -File scripts\windows\horizon.ps1 -DryRun
    ```
 
-4. Stop the dev server if it's running (both use `data\horizon.db`), then install the startup task and start it now:
+4. Stop the dev server if it's running (`npm run dev` also uses `data\horizon.db`), then install the startup task and start it now:
 
    ```bash
    powershell -ExecutionPolicy Bypass -File scripts\windows\install-startup.ps1 -Now
    ```
 
 It then starts in the background whenever you sign in to Windows, restarts the server if it stops, and logs to `data\logs\horizon.log`. Remove it with `install-startup.ps1 -Uninstall` (and `tailscale serve reset` to remove the address). To run it in a window instead, run `horizon.ps1` without `-DryRun`; `-NoTailscale` serves this PC only.
+
+**What's live.** The server runs from `release\`, a copy of the built app and the server that only `npm run deploy` updates. Builds, tests and unfinished work in the project folder don't reach your devices until you deploy. `npm run deploy` builds, swaps `release\` over, and stops the running server so the startup script starts the new one about 5 seconds later (`--no-restart` leaves it running). `release\VERSION` says which commit is live. `.env.local` stays in the project folder.
 
 Keep the PC awake (Settings → System → Power: sleep "Never" when plugged in), or it's unreachable while asleep.
 
@@ -163,7 +165,7 @@ Lists switch between **Available** (can be done now), **Recent** (available, plu
 
 ## Keyboard
 
-`N` new action (right after the selected one, at its level; with nothing selected, quick entry) · `P` new project (with an action selected: a searchable list of projects to move it to) · `G` new goal (a sub-goal on a top-level goal's page) · `1`–`6` Inbox, Forecast, Flagged, Review, Repeating, Goals · `Ctrl/⌘K` command palette · `↑`/`↓` (or `J`/`K`) move selection · `Space` complete · `Enter` edit title (Enter again adds the next action) · `F` flag · `C` ask Claude to handle it (see below) · `Delete` delete (with undo) · `Esc` deselect
+`N` new action (right after the selected one, at its level; with nothing selected, quick entry) · `P` new project (with an action selected: a searchable list of projects to move it to) · `G` new goal (a sub-goal on a top-level goal's page) · `1`–`6` Inbox, Forecast, Flagged, Review, Repeating, Goals · `Ctrl/⌘K` command palette · `↑`/`↓` (or `J`/`K`) move selection · `Space` complete · `Enter` (or `E`) edit title (Enter saves it; Enter again adds the next action below) · `T` add or remove tags · `D` set the due date · `R` set the repeat (`D` and `R` go to the field in the details panel; `Esc` there returns to the list) · `F` flag · `C` ask Claude to handle it (see below) · `Delete` delete (with undo) · `Esc` deselect. Drag projects in the sidebar to reorder them, or onto a folder to move them into it.
 
 Outlining: `Tab`/`Shift+Tab` indent/outdent · `←` (or `H`) collapses a group, or goes to the group an action is in · `→` (or `L`) expands a group, or goes to its first action · `Shift+←`/`Shift+→` collapse/expand every group · `Alt+↑`/`Alt+↓` (or `Alt+K`/`Alt+J`) reorder within the group; on a Mac, Alt is `⌥ Option`. Indent and reorder skip actions the current filter hides.
 
