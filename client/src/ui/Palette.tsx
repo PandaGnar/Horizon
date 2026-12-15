@@ -6,7 +6,7 @@ import type { Theme } from "./Sidebar.tsx";
 import { rank } from "../fuzzy.ts";
 import { addDays, fromDateStr } from "../dates.ts";
 import { parseEntry } from "../entry.ts";
-import { addFolder, addTag, addTask, indent, markReviewed, moveToProject, outdent } from "../ops.ts";
+import { addFolder, addTag, addTask, indent, moveToProject, outdent } from "../ops.ts";
 import { downloadBackup } from "./backupFile.ts";
 import type { ProjectData, TaskData } from "../types.ts";
 import type { Filter } from "../views.ts";
@@ -111,7 +111,7 @@ export function Palette({ onClose, theme, setTheme, signOut, signOutEverywhere, 
       const d = project.data;
       const g = `“${d.name || "Untitled project"}”`;
       add({ id: "open", group: g, label: "Open project", hint: "Enter", run: () => app.go({ kind: "project", id: project.id }) });
-      add({ id: "reviewed", group: g, label: "Mark reviewed", run: () => { markReviewed(store, project.id, model.today); app.toast(`Marked “${d.name}” reviewed`); } });
+      add({ id: "reviewed", group: g, label: "Mark reviewed", run: () => app.reviewed(project.id) });
       add({ id: "hold", group: g, label: d.status === "onhold" ? "Make active" : "Put on hold", keywords: "pause resume status",
         run: () => store.update<ProjectData>(project.id, { status: d.status === "onhold" ? "active" : "onhold" }) });
       if (d.status !== "done") add({ id: "pdone", group: g, label: "Complete project", keywords: "done finish status", run: () => store.update<ProjectData>(project.id, { status: "done", completedAt: new Date().toISOString() }) });

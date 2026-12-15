@@ -3,7 +3,7 @@ import type { Repeat } from "../types.ts";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useApp, isOutline } from "./ctx.ts";
 import { Icon } from "./icons.tsx";
-import { addTask, indent, outdent, markReviewed, markGoalReviewed } from "../ops.ts";
+import { addTask, indent, outdent } from "../ops.ts";
 import { addDays, datePart, dayDiff, fmtDay, fmtShort, fmtWhen, fromDateStr } from "../dates.ts";
 import type { TaskData } from "../types.ts";
 import { childrenOf, type DueState } from "../model.ts";
@@ -249,7 +249,7 @@ export function ProjectRowView({ id, review }: { id: string; review?: boolean })
       <span className="lead" role="gridcell"><span className="pdot"><span className={`dot ${d.status}`} /></span></span>
       <span className="title" role="gridcell"><b>{d.name || "Untitled project"}{d.flagged && <span className="flag" />}</b><span className="meta">{meta}</span></span>
       {review
-        ? <span style={{ justifySelf: "end" }}><button className="act" onClick={e => { e.stopPropagation(); markReviewed(store, id, model.today); app.toast(`Marked “${d.name}” reviewed`); }}>Mark reviewed</button></span>
+        ? <span style={{ justifySelf: "end" }}><button className="act" onClick={e => { e.stopPropagation(); app.reviewed(id); }}>Mark reviewed</button></span>
         : <Rail defer={d.defer} due={d.due} dueState={null} blocked={d.status !== "active"} />}
     </div>
   );
@@ -270,7 +270,7 @@ export function GoalRowView({ id }: { id: string }) {
       <span className="title" role="gridcell"><b>{g.data.name || "Untitled goal"}</b><span className="meta">{meta}</span></span>
       <span style={{ justifySelf: "end", display: "flex", gap: 6 }}>
         <button className="act" onClick={e => { e.stopPropagation(); app.go({ kind: "goal", id }); }}>Open</button>
-        <button className="act" onClick={e => { e.stopPropagation(); markGoalReviewed(store, id, model.today); app.toast(`Marked “${g.data.name}” reviewed`); }}>Mark reviewed</button>
+        <button className="act" onClick={e => { e.stopPropagation(); app.reviewed(id); }}>Mark reviewed</button>
       </span>
     </div>
   );

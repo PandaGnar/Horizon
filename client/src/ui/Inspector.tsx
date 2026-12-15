@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { altLabel, useApp } from "./ctx.ts";
 import { Icon } from "./icons.tsx";
-import { addTag, advanceRepeat, linkProject, moveProjectToFolder, moveToProject, markReviewed, setRepeat, setTaskDates } from "../ops.ts";
+import { addTag, advanceRepeat, linkProject, moveProjectToFolder, moveToProject, setRepeat, setTaskDates } from "../ops.ts";
 import { GoalOptions } from "./GoalsView.tsx";
 import { describeRepeat } from "../recur.ts";
 import { remainingWithTag } from "../views.ts";
@@ -267,7 +267,7 @@ function ProjectInspector({ id }: { id: string }) {
       <textarea className="title" rows={1} aria-label="Project name" placeholder="Untitled project" {...name} />
       <div className="where">{info.remaining} remaining · {info.available} available</div>
       <ReviewBox next={info.nextReview} today={model.today} due={info.reviewDue}
-        onReviewed={() => { markReviewed(store, id, model.today); app.toast("Marked reviewed"); }} />
+        onReviewed={() => app.reviewed(id)} />
       <Field label="Goal" htmlFor="insp-goal">
         <select id="insp-goal" value={d.goalId ?? ""} onChange={e => linkProject(store, model, id, e.target.value || null)}>
           <option value="">No goal</option>

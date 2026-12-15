@@ -137,6 +137,42 @@ test("Review lists projects that are due and clears them when marked reviewed", 
   await expect(nav(page, /^Review$/)).toBeVisible();
 });
 
+test("marking a project reviewed moves on to the next one due", async ({ page }) => {
+  await page.clock.setFixedTime(WEDNESDAY);
+  await signUp(page);
+  for (const name of ["Garden", "Kitchen", "Garage"]) await newProject(page, name);
+  await synced(page);
+
+  await page.clock.setFixedTime(new Date(WEDNESDAY.getTime() + 8 * 86_400_000));
+  await page.reload();
+  await nav(page, /^Review/).click();
+  // In Review, the row that takes the reviewed one's place is selected; from the last row, the one before it.
+  const first = page.getByRole("treegrid").getByRole("row").first();
+  const second = page.getByRole("treegrid").getByRole("row").nth(1);
+  const secondName = (await second.locator("b").textContent())!;
+  await first.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(row(page, secondName)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("treegrid").getByRole("row")).toHaveCount(2);
+  const lastName = (await page.getByRole("treegrid").getByRole("row").nth(1).locator("b").textContent())!;
+  await row(page, lastName).getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(row(page, secondName)).toHaveAttribute("aria-selected", "true");
+
+  // On a project's own page, the next project due opens; after the last one, the page stays put.
+  await page.clock.setFixedTime(new Date(WEDNESDAY.getTime() + 16 * 86_400_000));
+  await page.reload();
+  await nav(page, /^Review\s*3$/).click();
+  await row(page, "Garden").dblclick();
+  const title = page.getByRole("main").getByLabel("Project name");
+  await expect(title).toHaveValue("Garden");
+  for (let left = 2; left >= 0; left--) {
+    const before = await title.inputValue();
+    await page.getByRole("complementary").getByRole("button", { name: "Mark reviewed" }).click();
+    if (left) await expect(title).not.toHaveValue(before);
+    else await expect(title).toHaveValue(before);
+    await expect(nav(page, left ? new RegExp(`^Review\\s*${left}$`) : /^Review$/)).toBeVisible();
+  }
+});
+
 test("a tag's view adds the tag to new actions, and removing the tag takes the action out", async ({ page }) => {
   await signUp(page);
   await page.getByRole("button", { name: "New tag" }).click();

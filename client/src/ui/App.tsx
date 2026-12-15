@@ -5,7 +5,7 @@ import { buildModel } from "../model.ts";
 import { goalReviewRows } from "../views.ts";
 import { newGoal as createGoal, stepGoal } from "./GoalsView.tsx";
 import { outlineRows, flaggedRows, tagRows, forecastRows, reviewRows, folderRows, repeatingRows, parentRow, firstChildRow, shownAncestor, groupsUnder, type Filter, type Row } from "../views.ts";
-import { toggleComplete, deleteItems, restoreItems, indent, outdent, move, addProject, addTask } from "../ops.ts";
+import { toggleComplete, deleteItems, restoreItems, indent, outdent, move, addProject, addTask, markReviewed, markGoalReviewed } from "../ops.ts";
 import type { TaskData } from "../types.ts";
 import { fmtWhen } from "../dates.ts";
 import { AppCtx, VIEWS, isOutline, samePersp, usePref, type AppApi, type Perspective } from "./ctx.ts";
@@ -222,6 +222,23 @@ export function App({ session, persistence, onSignOut, onAuthLost, onSessionChan
       const wasDone = model.info.get(id)?.done;
       toggleComplete(store, model, id);
       if (!wasDone) setKeep(k => new Set(k).add(id));
+    },
+    reviewed: id => {
+      const goal = model.goals.get(id);
+      const name = (goal ?? model.projects.get(id))?.data.name;
+      if (name === undefined) return;
+      if (goal) markGoalReviewed(store, id, model.today); else markReviewed(store, id, model.today);
+      toast(name ? `Marked “${name}” reviewed` : "Marked reviewed");
+      if (persp.kind === "review") {
+        // The row leaves the list; the one that takes its place (or, from the last row, the one before) is next.
+        const i = selectable.indexOf(id);
+        const next = i < 0 ? undefined : selectable[i + 1] ?? selectable[i - 1];
+        if (next) api.select(next, { open: false });
+        else if (selected === id) api.select(null);
+      } else if (persp.kind === "project" && persp.id === id) {
+        const next = reviewRows(model).find(r => r.id !== id);
+        if (next) api.go({ kind: "project", id: next.id });
+      }
     },
     askClaude: id => {
       const d = model.tasks.get(id)?.data;

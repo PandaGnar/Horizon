@@ -55,6 +55,11 @@ export interface AppApi {
   toggleCollapsed: (id: string) => void;
   toast: (message: string, undo?: () => void) => void;
   remove: (id: string) => void;
+  /**
+   * Marks a project or goal reviewed and, while others are still due, moves on: in Review the next row is selected;
+   * on the project's own page the next project due opens.
+   */
+  reviewed: (id: string) => void;
   focusEntry: () => void;
   newProject: (name?: string) => void;
   /** A new goal, under `parentId` if given (a top-level goal); opens it. */
